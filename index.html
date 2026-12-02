@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>DUEL MASTERS AI BATTLE</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="app">
+  <header><div><p class="eyebrow">CARD BATTLE PROTOTYPE</p><h1>DUEL MASTERS <span>AI BATTLE</span></h1></div><button id="restart" class="subtle">やり直す</button></header>
+  <div class="turnbar"><b id="turnLabel">あなたのターン</b><span id="turnNumber">TURN 1</span></div>
+
+  <section class="zone cpu">
+    <div class="playerline"><div><b>CPU</b><small>火文明デッキ</small></div><div class="counts">山札 <b id="cpuDeck">35</b>　シールド <b id="cpuShieldsCount">5</b></div></div>
+    <div id="cpuShields" class="shields"></div>
+    <div class="fieldlabel">CPU バトルゾーン</div><div id="cpuField" class="field"><span class="empty">クリーチャーはいません</span></div>
+  </section>
+
+  <section class="middle">
+    <div class="resource"><span>あなたのマナ</span><b id="manaCount">0 / 0</b></div>
+    <div id="message" class="message">対戦開始！まずはカードを1枚引こう。</div>
+    <div id="manaCards" class="manaCards"></div>
+  </section>
+
+  <section class="zone player">
+    <div class="fieldlabel">あなたのバトルゾーン</div><div id="myField" class="field"><span class="empty">クリーチャーはいません</span></div>
+    <div id="myShields" class="shields"></div>
+    <div class="playerline"><div><b>あなた</b><small>火文明デッキ</small></div><div class="counts">山札 <b id="myDeck">35</b>　シールド <b id="myShieldsCount">5</b>　墓地 <b id="graveCount">0</b></div></div>
+  </section>
+
+  <section class="handbox">
+    <div class="handtitle"><b>手札</b><span id="handCount">5枚</span><span class="hint">カードをタップして選択</span></div>
+    <div id="hand" class="hand"></div>
+    <div id="selectedPanel" class="selectedPanel">手札のカードを選ぶと、ここに操作が表示されるよ。</div>
+  </section>
+  <footer><button id="draw" class="secondary">カードを引く</button><button id="endTurn" class="primary">ターン終了</button></footer>
+  <p class="note">開発中の試作品です。カード効果やルールは段階的に追加します。</p>
+</main>
+<script src="game.js"></script>
+</body>
+</html>
