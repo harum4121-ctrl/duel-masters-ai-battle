@@ -54,7 +54,7 @@ document.getElementById("addCustomCard").onclick=()=>{
  const name=document.getElementById("newCardName").value.trim(),cost=Number(document.getElementById("newCardCost").value),power=Number(document.getElementById("newCardPower").value),color=document.getElementById("newCardColor").value,kind=document.getElementById("newCardKind").value;
  if(!name){alert("カード名を入力してね。");return}
  if(!Number.isInteger(cost)||cost<0||cost>10||!Number.isInteger(power)||power<0||power>99999){alert("コスト・パワーを確認してね。");return}
- data.customCards.push({id:"custom-"+Date.now(),name,cost,power,color,kind});
+ data.customCards.push({id:"custom-"+Date.now(),name,cost,power,color,kind,...(kind==="呪文"?{effect:"カードを1枚引く"}:{})});
  save();document.getElementById("newCardName").value="";renderEditor();
 };
 save();
