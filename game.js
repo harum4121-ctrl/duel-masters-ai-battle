@@ -2,13 +2,13 @@ const $=id=>document.getElementById(id);
 const templates=window.DMDeck.getCardPool();
 const cloneCard=t=>({...t,id:Math.random().toString(36).slice(2),tapped:false,summoned:true});
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-let S,selected=null,selectedField=null,cpuTimer=null,pendingTrigger=null,pendingBlock=null,cpuFinishLog=null,pendingShieldQueue=null,pendingSpell=null,pendingEntryEffect=null,pendingEvolution=null,pendingFireSpell=null,pendingGalawald=null,pendingAwakening=null;
+let S,selected=null,selectedField=null,cpuTimer=null,pendingTrigger=null,pendingBlock=null,cpuFinishLog=null,pendingShieldQueue=null,pendingSpell=null,pendingEntryEffect=null,pendingEvolution=null,pendingFireSpell=null,pendingGalawald=null,pendingAwakening=null,kirimomiBoostPending=false;
 function newGame(){
  if(cpuTimer)clearTimeout(cpuTimer);
  const deck=()=>shuffle(Array.from({length:40},(_,i)=>cloneCard(templates[i%templates.length])));
  S={turn:1,player:"you",phase:"main",mainActionStarted:false,myDeck:window.DMDeck.buildSelectedDeck().map(c=>({...c,owner:"you"})),cpuDeck:deck().map(c=>({...c,owner:"cpu"})),hand:[],cpuHand:[],myMana:[],cpuMana:[],myField:[],cpuField:[],myShields:[],cpuShields:[],grave:[],drawn:true,charged:false,winner:null};
  for(let i=0;i<5;i++){S.hand.push(S.myDeck.pop());S.cpuHand.push(S.cpuDeck.pop());S.myShields.push(S.myDeck.pop());S.cpuShields.push(S.cpuDeck.pop())}
- selected=null;selectedField=null;pendingTrigger=null;pendingBlock=null;cpuFinishLog=null;pendingShieldQueue=null;pendingSpell=null;pendingEntryEffect=null;pendingEvolution=null;pendingFireSpell=null;pendingGalawald=null;pendingAwakening=null;message("対戦開始！先攻1ターン目はドローなし。手札からマナを1枚チャージしよう。");render()
+ selected=null;selectedField=null;pendingTrigger=null;pendingBlock=null;cpuFinishLog=null;pendingShieldQueue=null;pendingSpell=null;pendingEntryEffect=null;pendingEvolution=null;pendingFireSpell=null;pendingGalawald=null;pendingAwakening=null;kirimomiBoostPending=false;message("対戦開始！先攻1ターン目はドローなし。手札からマナを1枚チャージしよう。");render()
 }
 function message(t){$("message").textContent=t}
 function cardMarkup(c,field=false){const abilities=[c.sTrigger?"S・トリガー":"",c.speedAttacker?"スピードアタッカー":"",c.wBreaker?"W・ブレイカー":"",c.tBreaker?"T・ブレイカー":"",c.attackGraveFirePower?"攻撃中：墓地の火文明カード1枚につき+1000":"",c.mustAttack?"可能なら毎ターン攻撃":"",c.race||""].filter(Boolean).join(" / ");return '<div class="card '+c.color+(field&&c.tapped?' tapped':'')+((selected===c.id||selectedField===c.id)?' selected':'')+'" data-id="'+c.id+'"><span class="cost">'+c.cost+'</span><strong>'+c.name+'</strong><span>'+c.kind+(abilities?" / "+abilities:"")+(c.kind==="ブロッカー"?" / ブロッカー":"")+'</span><span class="power">'+c.power+' POWER</span></div>'}
@@ -170,7 +170,7 @@ function resolveBolshackFire(targetId){
 function finishTrigger(use){
  if(!pendingTrigger)return;
  const card=pendingTrigger;pendingTrigger=null;
- if(use){if(card.attackChanceBolshack){pendingFireSpell={card,source:"trigger"};message("S・トリガー「"+card.name+"」！効果を解決するよ。");render();return}else if(card.kind==="クリーチャー"||card.kind==="ブロッカー"){if(S.myField.length<7){const waiting=enterBattleZone("you",card);if(waiting)return}else S.hand.push(card)}else if(card.boryuAwakening){pendingAwakening={card,destroyed:0};selected=null;message(card.name+"を使用！破壊するクリーチャーを選んでね。");render();return}\n if(card.discardDraw2){pendingSpell=card;message("S・トリガー「"+card.name+"」を使用！効果を選んでね。");render();return}else applyTriggerEffect("you",card);message("S・トリガー「"+card.name+"」をコストなしで使用！"+(card.kind==="呪文"?card.name+"の効果を解決したよ。":"バトルゾーンに出したよ。"))}
+ if(use){if(card.attackChanceBolshack){pendingFireSpell={card,source:"trigger"};message("S・トリガー「"+card.name+"」！効果を解決するよ。");render();return}else if(card.kind==="クリーチャー"||card.kind==="ブロッカー"){if(S.myField.length<7){const waiting=enterBattleZone("you",card);if(waiting)return}else S.hand.push(card)}else if(card.kirimomiYamaArashi){kirimomiBoostPending=true;selected=null;message(card.name+"を使用！次に召喚するクリーチャーのコストを1少なくし、スピードアタッカーを与えるよ。");render();return}\n if(card.boryuAwakening){pendingAwakening={card,destroyed:0};selected=null;message(card.name+"を使用！破壊するクリーチャーを選んでね。");render();return}\n if(card.discardDraw2){pendingSpell=card;message("S・トリガー「"+card.name+"」を使用！効果を選んでね。");render();return}else applyTriggerEffect("you",card);message("S・トリガー「"+card.name+"」をコストなしで使用！"+(card.kind==="呪文"?card.name+"の効果を解決したよ。":"バトルゾーンに出したよ。"))}
  else{S.hand.push(card);message("S・トリガーを使わず、"+card.name+"を手札に加えたよ。")}
  if(pendingShieldQueue){continueShieldQueue()}else if(cpuFinishLog!==null){const log=cpuFinishLog;cpuFinishLog=null;completeCpuTurn(log)}else render()
 }
@@ -195,11 +195,11 @@ function summon(id){
  const evolutionTargets=S.myField.filter(x=>x.color==="fire"&&x.race&&x.race.includes("ドラゴン"));
  const gZero=c.gZeroBolshackDragon&&S.myField.some(x=>x.name.includes("ボルシャック")&&x.race&&x.race.includes("ドラゴン"));
  const freeEvolution=c.evolution&&gZero&&evolutionTargets.length>0;
- const cost=freeEvolution?0:effectiveSummonCost(c,"you");
+ const baseCost=freeEvolution?0:effectiveSummonCost(c,"you");\n const cost=kirimomiBoostPending?Math.max(1,baseCost-1):baseCost;
  if(c.evolution&&!evolutionTargets.length){message("進化元にできる自分の火のドラゴンがいないよ。");return}
  if(S.myMana.filter(m=>!m.tapped).length<cost){message("使えるマナが足りないよ。（必要マナ："+cost+"）");return}
  if(S.myField.length>=7){message("バトルゾーンがいっぱいだよ。");return}
- if(cost)tapMana(S.myMana,cost);S.mainActionStarted=true;S.hand.splice(i,1);selected=null;selectedField=null;if(c.evolution){pendingEvolution=c;message((freeEvolution?"G・ゼロ！":"")+"進化元にする火のドラゴンを選んでね。");render();return}const waiting=enterBattleZone("you",c);if(!waiting){message(c.name+"を召喚！"+(c.speedAttacker?"スピードアタッカーなので召喚したターンに攻撃できるよ。":"召喚したターンは攻撃できないよ。"));render()}
+ if(cost)tapMana(S.myMana,cost);S.mainActionStarted=true;S.hand.splice(i,1);selected=null;selectedField=null;if(kirimomiBoostPending){c.speedAttacker=true;c.summoned=false;kirimomiBoostPending=false}if(c.evolution){pendingEvolution=c;message((freeEvolution?"G・ゼロ！":"")+"進化元にする火のドラゴンを選んでね。");render();return}const waiting=enterBattleZone("you",c);if(!waiting){message(c.name+"を召喚！"+(c.speedAttacker?"スピードアタッカーなので召喚したターンに攻撃できるよ。":"召喚したターンは攻撃できないよ。"));render()}
 }
 function finishAwakening(){
  const q=pendingAwakening;if(!q)return;
@@ -228,7 +228,7 @@ function useSpell(id){
  const i=S.hand.findIndex(c=>c.id===id);if(i<0)return;
  const card=S.hand[i];
  if(card.kind!=="呪文"){message("このカードは呪文ではないよ。");return}
- if(!card.discardDraw2&&!card.attackChanceBolshack&&!card.boryuAwakening&&card.effect!=="カードを1枚引く"){message("この呪文の効果はまだ実装されていないよ。");return}
+ if(!card.discardDraw2&&!card.attackChanceBolshack&&!card.boryuAwakening&&!card.kirimomiYamaArashi&&card.effect!=="カードを1枚引く"){message("この呪文の効果はまだ実装されていないよ。");return}
  if(S.myMana.filter(m=>!m.tapped).length<card.cost){message("使えるマナが足りないよ。");return}
  if(!tapMana(S.myMana,card.cost))return;
  S.mainActionStarted=true;S.hand.splice(i,1);S.grave.push(card);
