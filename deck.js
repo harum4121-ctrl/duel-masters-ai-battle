@@ -11,7 +11,7 @@ const read=()=>{try{return JSON.parse(localStorage.getItem(key))||{customCards:[
 let data=read();
 const starter=()=>builtins.flatMap(c=>Array(4).fill(c.id));
 if(!data.decks.length)data.decks=[{id:"starter",name:"はじめてのデッキ",cardIds:starter()}];
-const validIds=new Set(pool().map(c=>c.id));
+const validIds=new Set([...builtins,...data.customCards].map(c=>c.id));
 data.decks.forEach(d=>{
  const kept=[],used={};
  (Array.isArray(d.cardIds)?d.cardIds:[]).forEach(id=>{
