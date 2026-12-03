@@ -78,3 +78,27 @@
  .titleScreen{gap:26px}
  .modeButton{min-height:58px}
 }
+
+/* デッキ選択・編集画面 */
+.deckScreen{width:min(100%,760px);min-height:100dvh;margin:auto;padding:18px 13px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px;background:linear-gradient(160deg,#172b45,#0b1220 65%);overflow-y:auto}
+.deckScreenHeader{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.deckScreenHeader h2{margin:0;font-size:22px;color:#fff}
+.deckHelp{font-size:12px;color:#aebed3;margin:0}
+.deckList,.deckCards{display:flex;flex-direction:column;gap:7px}
+.deckChoice{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;padding:14px;border:1px solid #405875;border-radius:11px;background:#15243a;color:#fff}
+.deckChoice strong{font-size:14px}.deckChoice span{font-size:11px;color:#aebed3}
+.deckChoice.chosen{border:2px solid #ffc477;background:#263b56}
+.deckActions{display:flex;flex-direction:column;gap:8px}
+.deckActions button,.customCardForm button{padding:12px;border-radius:10px;color:#fff;font-weight:700}
+.deckCards{max-height:48dvh;overflow-y:auto;padding-right:2px}
+.deckCardRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 10px;border:1px solid #344963;border-radius:9px;background:#142238}
+.deckCardInfo{display:flex;flex-direction:column;gap:3px;min-width:0}.deckCardInfo b{font-size:12px}.deckCardInfo small{font-size:9px;color:#9eb1ca}
+.deckCardControls{display:flex;align-items:center;gap:8px;flex:0 0 auto}.deckCardControls button{width:30px;height:30px;border-radius:8px;border:1px solid #52647e;background:#20344e;color:#fff;font-size:17px}.deckCardControls strong{min-width:12px;text-align:center;font-size:12px}
+.deckCardControls button:disabled{opacity:.3}
+.deckCountLine{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:#ffc477}.deckCountLine span{font-size:11px;color:#e6b979}.deckCountLine span.valid{color:#8fe0b1}
+.customCardForm{padding:12px;border:1px solid #405875;border-radius:10px;background:#142238}
+.customCardForm summary{font-weight:700;font-size:13px;cursor:pointer;margin-bottom:10px}
+.customCardForm label{display:flex;flex-direction:column;gap:5px;font-size:11px;color:#b9c9dc;margin:8px 0}
+.customCardForm input,.customCardForm select{width:100%;padding:10px;border-radius:8px;border:1px solid #52647e;background:#0d1828;color:#fff;font:inherit}
+.formGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:600px){.deckScreen{padding:14px 10px calc(18px + env(safe-area-inset-bottom));gap:10px}.deckScreenHeader h2{font-size:19px}.deckCards{max-height:50dvh}}
