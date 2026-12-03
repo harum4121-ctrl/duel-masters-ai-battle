@@ -169,3 +169,86 @@ body{background:radial-gradient(ellipse at 50% 40%,#34435a 0%,#182437 48%,#080d1
  .hand .cost{width:21px;height:21px;flex-basis:21px}
  .handbox{overflow:hidden}
 }
+
+
+/* 紙のデュエマをイメージしたテーブル・カードUI */
+body{background-color:#18251f;background-image:radial-gradient(ellipse at center,#344a3b 0%,#1b3028 72%,#101a17 100%);color:#f7f2e7}
+.app{width:min(100%,980px)}
+.gameScreen{gap:7px}
+.gameScreen header{border-bottom:1px solid #a99a78}
+.gameScreen header h1{font-family:Georgia,serif;letter-spacing:.4px;text-shadow:none}
+.gameScreen header h1 span{color:#e9bd68}
+.turnbar{background:#e9dfc8;color:#29271f;border:1px solid #8d7954;border-radius:5px;box-shadow:0 2px 4px #0005}
+.turnbar b,.turnbar span{color:#29271f}
+.zone,.zone.cpu,.zone.player{background:rgba(13,27,21,.48);border:1px solid #b4a27a;border-radius:5px;box-shadow:inset 0 0 0 2px #ffffff0d,0 2px 7px #0004}
+.zone.cpu{border-color:#b67b6d}
+.zone.player{border-color:#8eaf91}
+.playerline b{color:#fff4dc}
+.playerline small,.counts{color:#d4cbb5}
+.fieldlabel{color:#f0d8a5;letter-spacing:.5px;text-transform:none}
+.shield{background:linear-gradient(145deg,#f2e4c6,#c9b58d);border:1px solid #fff0d0;border-radius:2px;box-shadow:0 1px 3px #0008;transform:none}
+.middle{background:#e8dfc9;color:#28251e;border:1px solid #8c7955;border-radius:5px;box-shadow:0 2px 5px #0005}
+.middle .resource,.middle .resource span{color:#504938}
+.middle .resource b{color:#24583c}
+.message{color:#4b3923;font-weight:700}
+.manaOrb{background:#b84b32;border:2px solid #f0d7a6;box-shadow:none}
+.manaOrb.manaTapped{background:#72766d;border-color:#c4c2b5}
+.handbox{background:#d9cfb7;border:1px solid #a18b61;border-radius:5px;box-shadow:0 2px 7px #0005}
+.handtitle{color:#302c22}
+.hint{color:#625b4d}
+.card,.card.water,.card.nature,.card.light,.card.dark{flex:0 0 116px;min-height:164px;padding:5px;background:#e9e0ca;color:#24221d;border:2px solid #6e5b3e;border-radius:5px;box-shadow:0 2px 5px #0008;gap:3px}
+.card:after{inset:3px;border:1px solid #a48c61;border-radius:2px}
+.cardTop{min-height:19px}
+.cardCivilization{color:#4c3925;font-size:9px;letter-spacing:0}
+.cost{background:#f4d36c;color:#272116;border:1px solid #6f5423;box-shadow:none}
+.cardArtwork{height:62px;flex-basis:62px;background:linear-gradient(145deg,#b7a98b,#756b58);border:1px solid #756247;box-shadow:inset 0 0 0 2px #ffffff30;border-radius:2px}
+.artGlyph{color:#fff0c9;text-shadow:0 1px 3px #30251a}
+.cardArtwork small{color:#fff7e7}
+.card .cardName{color:#211e18;text-shadow:none;font-family:serif;font-size:11px;font-weight:900}
+.cardType{color:#403a2e;font-size:8px}
+.card .power{color:#2e281d;border-top:1px solid #9b8967}
+.field .card{flex-basis:86px;min-height:119px}
+.field .cardArtwork{height:40px;flex-basis:40px}
+.field .card .cardName{color:#211e18}
+.field .cardType{color:#403a2e}
+.field .card .power{color:#2e281d}
+.hand .card.selected{outline:3px solid #e5a62f;box-shadow:0 0 0 2px #fff3d2,0 5px 10px #0008}
+.field .card.selected{outline:3px solid #e5a62f;box-shadow:0 0 0 2px #fff3d2}
+.field .card.tapped{filter:brightness(.82);transform:rotate(8deg)}
+.primary{background:#9f3b2d;border:1px solid #e0b77a;box-shadow:0 2px 5px #0006}
+.secondary,.subtle,.action{border-radius:5px}
+footer{background:transparent}
+@media(max-width:600px){
+ .app{width:100%}
+ .gameScreen{gap:4px}
+ .zone,.zone.cpu,.zone.player{padding:5px 7px}
+ .field .card{flex:0 0 67px;min-height:98px}
+ .hand .card{flex:0 0 100px;min-width:100px;min-height:148px}
+}
+@media(orientation:landscape) and (max-height:600px){
+ .app{width:100%;max-width:none;padding:4px 8px;gap:3px}
+ .gameScreen{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"head head" "turn turn" "cpu player" "middle middle" "hand hand" "foot foot";gap:4px}
+ .gameScreen>header{grid-area:head}
+ .gameScreen>.turnbar{grid-area:turn}
+ .gameScreen>.zone.cpu{grid-area:cpu}
+ .gameScreen>.zone.player{grid-area:player}
+ .gameScreen>.middle{grid-area:middle}
+ .gameScreen>.handbox{grid-area:hand;min-height:0}
+ .gameScreen>footer{grid-area:foot}
+ .gameScreen>.note{display:none}
+ .zone .field{min-height:65px}
+ .zone .field .card{flex-basis:58px;min-height:84px}
+ .zone .field .cardArtwork{height:26px;flex-basis:26px}
+ .zone .field .card .cardName{font-size:7px;min-height:15px}
+ .zone .field .cardType{font-size:6px}
+ .zone .shields{min-height:17px}
+ .zone .shield{width:14px;height:18px}
+ .handbox{padding:4px 6px}
+ .hand{padding:3px 2px 5px}
+ .hand .card{flex:0 0 78px;min-width:78px;min-height:112px}
+ .hand .cardArtwork{height:34px;flex-basis:34px}
+ .hand .card .cardName{font-size:8px;min-height:17px}
+ .hand .cardType{font-size:6px}
+ .selectedPanel{min-height:24px;padding-top:2px}
+ footer button{padding:7px}
+}
