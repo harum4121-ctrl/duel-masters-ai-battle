@@ -2,16 +2,16 @@ const $=id=>document.getElementById(id);
 const templates=window.DMDeck.getCardPool();
 const cloneCard=t=>({...t,id:Math.random().toString(36).slice(2),tapped:false,summoned:true});
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-let S,selected=null,selectedField=null,cpuTimer=null,pendingTrigger=null,pendingBlock=null,cpuFinishLog=null,pendingShieldQueue=null,pendingSpell=null,pendingEntryEffect=null;
+let S,selected=null,selectedField=null,cpuTimer=null,pendingTrigger=null,pendingBlock=null,cpuFinishLog=null,pendingShieldQueue=null,pendingSpell=null,pendingEntryEffect=null,pendingEvolution=null;
 function newGame(){
  if(cpuTimer)clearTimeout(cpuTimer);
  const deck=()=>shuffle(Array.from({length:40},(_,i)=>cloneCard(templates[i%templates.length])));
  S={turn:1,player:"you",phase:"main",mainActionStarted:false,myDeck:window.DMDeck.buildSelectedDeck().map(c=>({...c,owner:"you"})),cpuDeck:deck().map(c=>({...c,owner:"cpu"})),hand:[],cpuHand:[],myMana:[],cpuMana:[],myField:[],cpuField:[],myShields:[],cpuShields:[],grave:[],drawn:true,charged:false,winner:null};
  for(let i=0;i<5;i++){S.hand.push(S.myDeck.pop());S.cpuHand.push(S.cpuDeck.pop());S.myShields.push(S.myDeck.pop());S.cpuShields.push(S.cpuDeck.pop())}
- selected=null;selectedField=null;pendingTrigger=null;pendingBlock=null;cpuFinishLog=null;pendingShieldQueue=null;pendingSpell=null;pendingEntryEffect=null;message("対戦開始！先攻1ターン目はドローなし。手札からマナを1枚チャージしよう。");render()
+ selected=null;selectedField=null;pendingTrigger=null;pendingBlock=null;cpuFinishLog=null;pendingShieldQueue=null;pendingSpell=null;pendingEntryEffect=null;pendingEvolution=null;message("対戦開始！先攻1ターン目はドローなし。手札からマナを1枚チャージしよう。");render()
 }
 function message(t){$("message").textContent=t}
-function cardMarkup(c,field=false){const abilities=[c.sTrigger?"S・トリガー":"",c.speedAttacker?"スピードアタッカー":"",c.wBreaker?"W・ブレイカー":"",c.attackGraveFirePower?"攻撃中：墓地の火文明カード1枚につき+1000":"",c.mustAttack?"可能なら毎ターン攻撃":"",c.race||""].filter(Boolean).join(" / ");return '<div class="card '+c.color+(field&&c.tapped?' tapped':'')+((selected===c.id||selectedField===c.id)?' selected':'')+'" data-id="'+c.id+'"><span class="cost">'+c.cost+'</span><strong>'+c.name+'</strong><span>'+c.kind+(abilities?" / "+abilities:"")+(c.kind==="ブロッカー"?" / ブロッカー":"")+'</span><span class="power">'+c.power+' POWER</span></div>'}
+function cardMarkup(c,field=false){const abilities=[c.sTrigger?"S・トリガー":"",c.speedAttacker?"スピードアタッカー":"",c.wBreaker?"W・ブレイカー":"",c.tBreaker?"T・ブレイカー":"",c.attackGraveFirePower?"攻撃中：墓地の火文明カード1枚につき+1000":"",c.mustAttack?"可能なら毎ターン攻撃":"",c.race||""].filter(Boolean).join(" / ");return '<div class="card '+c.color+(field&&c.tapped?' tapped':'')+((selected===c.id||selectedField===c.id)?' selected':'')+'" data-id="'+c.id+'"><span class="cost">'+c.cost+'</span><strong>'+c.name+'</strong><span>'+c.kind+(abilities?" / "+abilities:"")+(c.kind==="ブロッカー"?" / ブロッカー":"")+'</span><span class="power">'+c.power+' POWER</span></div>'}
 function manaMarkup(mana){return mana.map(c=>'<i class="manaOrb '+(c.tapped?'manaTapped':'')+'" title="'+c.name+(c.tapped?'（タップ中）':'（アンタップ）')+'"></i>').join('')||'<span class="empty">まだマナはありません</span>'}
 function render(){
  $("turnLabel").textContent=S.winner?(S.winner==="you"?"あなたの勝利！":"CPUの勝利"):S.player==="you"?"あなたのターン":"CPUのターン";
@@ -38,6 +38,13 @@ function renderSelection(){
  if(pendingBlock){
   p.innerHTML='<b>CPUの攻撃！</b><br>「'+pendingBlock.blockerName+'」でブロックする？<br><button class="action good" id="blockAttack">ブロックする</button><button class="action" id="allowAttack">ブロックしない</button>';
   $("blockAttack").onclick=()=>resolvePlayerBlock(true);$("allowAttack").onclick=()=>resolvePlayerBlock(false);return
+ }
+ if(pendingEvolution){
+  const card=pendingEvolution;
+  const targets=S.myField.filter(c=>c.color===card.evolutionColor&&c.race&&c.race.includes("ドラゴン"));
+  p.innerHTML="<b>"+card.name+"の進化先を選んでね。</b><br>自分の火のドラゴンの上に置くよ。"+targets.map(c=>"<button class='action' data-evolve='"+c.id+"'>"+c.name+"</button>").join("");
+  p.querySelectorAll("[data-evolve]").forEach(b=>b.onclick=()=>completeEvolution(card,b.dataset.evolve));
+  return
  }
  if(pendingEntryEffect){
   const card=pendingEntryEffect;
@@ -141,9 +148,14 @@ function summon(id){
  if(S.phase!=="main"){message("クリーチャーを召喚できるのはメインフェイズだよ。");return}
  const i=S.hand.findIndex(c=>c.id===id);if(i<0)return;const c=S.hand[i];
  if(c.kind==="呪文"){message("呪文はクリーチャーのように召喚できないよ。");return}
- const cost=effectiveSummonCost(c,"you");if(S.myMana.filter(m=>!m.tapped).length<cost){message("使えるマナが足りないよ。（必要マナ："+cost+"）");return}
+ const evolutionTargets=S.myField.filter(x=>x.color==="fire"&&x.race&&x.race.includes("ドラゴン"));
+ const gZero=c.gZeroBolshackDragon&&S.myField.some(x=>x.name.includes("ボルシャック")&&x.race&&x.race.includes("ドラゴン"));
+ const freeEvolution=c.evolution&&gZero&&evolutionTargets.length>0;
+ const cost=freeEvolution?0:effectiveSummonCost(c,"you");
+ if(c.evolution&&!evolutionTargets.length){message("進化元にできる自分の火のドラゴンがいないよ。");return}
+ if(S.myMana.filter(m=>!m.tapped).length<cost){message("使えるマナが足りないよ。（必要マナ："+cost+"）");return}
  if(S.myField.length>=7){message("バトルゾーンがいっぱいだよ。");return}
- tapMana(S.myMana,cost);S.mainActionStarted=true;S.hand.splice(i,1);selected=null;selectedField=null;const waiting=enterBattleZone("you",c);if(!waiting){message(c.name+"を召喚！"+(c.speedAttacker?"スピードアタッカーなので召喚したターンに攻撃できるよ。":"召喚したターンは攻撃できないよ。"));render()}
+ if(cost)tapMana(S.myMana,cost);S.mainActionStarted=true;S.hand.splice(i,1);selected=null;selectedField=null;if(c.evolution){pendingEvolution=c;message((freeEvolution?"G・ゼロ！":"")+"進化元にする火のドラゴンを選んでね。");render();return}const waiting=enterBattleZone("you",c);if(!waiting){message(c.name+"を召喚！"+(c.speedAttacker?"スピードアタッカーなので召喚したターンに攻撃できるよ。":"召喚したターンは攻撃できないよ。"));render()}
 }
 function resolveYuai(card,mode,targetId){
  pendingSpell=null;
@@ -179,7 +191,20 @@ function effectiveSummonCost(card,owner){
  const reduction=field.filter(c=>c.dragonCostReduction).reduce((sum,c)=>sum+c.dragonCostReduction,0);
  return Math.max(1,card.cost-reduction)
 }
-function effectivePower(card){const bonus=card.attackGraveFirePower?S.grave.filter(c=>c.owner===card.owner&&c.color==="fire").length*card.attackGraveFirePower:0;return card.power+bonus}
+function effectivePower(card){
+ const graveFire=S.grave.filter(c=>c.owner===card.owner&&c.color==="fire").length;
+ const field=card.owner==="you"?S.myField:S.cpuField;
+ const king=field.some(c=>c.powerAttackerPerFireGrave);
+ const kingBonus=king?graveFire*1000:0;
+ const ownBonus=card.attackGraveFirePower?graveFire*card.attackGraveFirePower:0;
+ return card.power+ownBonus+kingBonus
+}
+function completeEvolution(card,baseId){
+ const i=S.myField.findIndex(c=>c.id===baseId&&c.color==="fire"&&c.race&&c.race.includes("ドラゴン"));
+ if(i<0){pendingEvolution=null;render();return}
+ const base=S.myField[i];card.evolutionBase=base;card.tapped=base.tapped;card.summoned=true;S.myField[i]=card;pendingEvolution=null;
+ message("「"+base.name+"」の上に進化！");render()
+}
 function battle(attacker,defender,attackerField,defenderField){
  attacker.tapped=true;defender.tapped=true;
  const attackPower=effectivePower(attacker),defensePower=effectivePower(defender);
@@ -215,7 +240,7 @@ function attack(id,target){
   message("CPUがブロッカー「"+blocker.name+"」でブロック！"+result);selectedField=null;render();return
  }
  if(target==="player"){
-  if(S.cpuShields.length){const breaks=Math.min(a.wBreaker?2:1,S.cpuShields.length);startShieldBreaks("cpu",breaks,"シールドを"+breaks+"枚ブレイク！",null)}
+  if(S.cpuShields.length){const breaks=Math.min(a.tBreaker?3:a.wBreaker?2:1,S.cpuShields.length);startShieldBreaks("cpu",breaks,"シールドを"+breaks+"枚ブレイク！",null)}
   else{S.winner="you";message("ダイレクトアタック成功！あなたの勝利！")}
  }else{
   const d=S.cpuField.find(c=>c.id===target&&c.tapped);
@@ -242,7 +267,7 @@ function resolveCpuAttack(attacker,log){
   pendingBlock={attackerId:attacker.id,blockerId:blocker.id,blockerName:blocker.name};
   cpuFinishLog=log;message("CPUの攻撃！ブロッカーを使うか選んでね。");render();return
  }
- if(S.myShields.length){const breaks=Math.min(attacker.wBreaker?2:1,S.myShields.length);startShieldBreaks("you",breaks,log+" CPUの攻撃！シールドを"+breaks+"枚ブレイクされた。",completeCpuTurn)}
+ if(S.myShields.length){const breaks=Math.min(attacker.tBreaker?3:attacker.wBreaker?2:1,S.myShields.length);startShieldBreaks("you",breaks,log+" CPUの攻撃！シールドを"+breaks+"枚ブレイクされた。",completeCpuTurn)}
  else{S.winner="cpu";log+=" CPUのダイレクトアタック！CPUの勝利。";completeCpuTurn(log)}
 }
 function resolvePlayerBlock(shouldBlock){
@@ -276,7 +301,7 @@ function cpuTurn(){
 }
 function showTitle(){
  if(cpuTimer)clearTimeout(cpuTimer);
- cpuTimer=null;S=null;selected=null;selectedField=null;pendingTrigger=null;pendingBlock=null;pendingShieldQueue=null;pendingSpell=null;pendingEntryEffect=null;cpuFinishLog=null;
+ cpuTimer=null;S=null;selected=null;selectedField=null;pendingTrigger=null;pendingBlock=null;pendingShieldQueue=null;pendingSpell=null;pendingEntryEffect=null;pendingEvolution=null;cpuFinishLog=null;
  $("gameScreen").hidden=true;$("titleScreen").hidden=false;
 }
 function startGame(mode){
@@ -292,7 +317,7 @@ $("endTurn").onclick=advancePhase;$("restart").onclick=newGame;
 $("hand").addEventListener("click",e=>{const el=e.target.closest(".card");if(!el)return;selected=el.dataset.id;selectedField=null;render()});
 $("myField").addEventListener("click",e=>{const el=e.target.closest(".card");if(!el)return;selectedField=el.dataset.id;selected=null;render()});
 function advancePhase(){
- if(S.player!=="you"||S.winner||pendingTrigger||pendingBlock||pendingSpell||pendingEntryEffect)return;
+ if(S.player!=="you"||S.winner||pendingTrigger||pendingBlock||pendingSpell||pendingEntryEffect||pendingEvolution)return;
  if(S.phase==="main"){
   S.phase="battle";selected=null;selectedField=null;
   message("バトルフェイズに移行したよ。メインフェイズには戻れないよ。");render();return;
