@@ -2,13 +2,13 @@ const $=id=>document.getElementById(id);
 const templates=window.DMDeck.getCardPool();
 const cloneCard=t=>({...t,id:Math.random().toString(36).slice(2),tapped:false,summoned:true});
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-let S,selected=null,selectedField=null,cpuTimer=null,pendingTrigger=null,pendingBlock=null,cpuFinishLog=null,pendingShieldQueue=null,pendingSpell=null,pendingEntryEffect=null,pendingEvolution=null,pendingFireSpell=null,pendingGalawald=null;
+let S,selected=null,selectedField=null,cpuTimer=null,pendingTrigger=null,pendingBlock=null,cpuFinishLog=null,pendingShieldQueue=null,pendingSpell=null,pendingEntryEffect=null,pendingEvolution=null,pendingFireSpell=null,pendingGalawald=null,pendingAwakening=null;
 function newGame(){
  if(cpuTimer)clearTimeout(cpuTimer);
  const deck=()=>shuffle(Array.from({length:40},(_,i)=>cloneCard(templates[i%templates.length])));
  S={turn:1,player:"you",phase:"main",mainActionStarted:false,myDeck:window.DMDeck.buildSelectedDeck().map(c=>({...c,owner:"you"})),cpuDeck:deck().map(c=>({...c,owner:"cpu"})),hand:[],cpuHand:[],myMana:[],cpuMana:[],myField:[],cpuField:[],myShields:[],cpuShields:[],grave:[],drawn:true,charged:false,winner:null};
  for(let i=0;i<5;i++){S.hand.push(S.myDeck.pop());S.cpuHand.push(S.cpuDeck.pop());S.myShields.push(S.myDeck.pop());S.cpuShields.push(S.cpuDeck.pop())}
- selected=null;selectedField=null;pendingTrigger=null;pendingBlock=null;cpuFinishLog=null;pendingShieldQueue=null;pendingSpell=null;pendingEntryEffect=null;pendingEvolution=null;pendingFireSpell=null;pendingGalawald=null;message("対戦開始！先攻1ターン目はドローなし。手札からマナを1枚チャージしよう。");render()
+ selected=null;selectedField=null;pendingTrigger=null;pendingBlock=null;cpuFinishLog=null;pendingShieldQueue=null;pendingSpell=null;pendingEntryEffect=null;pendingEvolution=null;pendingFireSpell=null;pendingGalawald=null;pendingAwakening=null;message("対戦開始！先攻1ターン目はドローなし。手札からマナを1枚チャージしよう。");render()
 }
 function message(t){$("message").textContent=t}
 function cardMarkup(c,field=false){const abilities=[c.sTrigger?"S・トリガー":"",c.speedAttacker?"スピードアタッカー":"",c.wBreaker?"W・ブレイカー":"",c.tBreaker?"T・ブレイカー":"",c.attackGraveFirePower?"攻撃中：墓地の火文明カード1枚につき+1000":"",c.mustAttack?"可能なら毎ターン攻撃":"",c.race||""].filter(Boolean).join(" / ");return '<div class="card '+c.color+(field&&c.tapped?' tapped':'')+((selected===c.id||selectedField===c.id)?' selected':'')+'" data-id="'+c.id+'"><span class="cost">'+c.cost+'</span><strong>'+c.name+'</strong><span>'+c.kind+(abilities?" / "+abilities:"")+(c.kind==="ブロッカー"?" / ブロッカー":"")+'</span><span class="power">'+c.power+' POWER</span></div>'}
@@ -35,6 +35,14 @@ function render(){
 }
 function renderSelection(){
  const p=$("selectedPanel"),c=S.hand.find(x=>x.id===selected),a=S.myField.find(x=>x.id===selectedField);
+ if(pendingAwakening){
+  const q=pendingAwakening;
+  const dragons=S.hand.filter(c=>c.kind!=="呪文"&&c.race&&c.race.includes("ドラゴン"));
+  p.innerHTML="<b>暴龍の覚醒</b><br>自分のクリーチャーを破壊した数："+q.destroyed+"体<br>"+S.myField.map(c=>"<button class='action warn' data-awaken-destroy='"+c.id+"'>"+c.name+"を破壊</button>").join("")+"<button class='action good' id='awaken-finish'>破壊を終える</button>";
+  p.querySelectorAll("[data-awaken-destroy]").forEach(b=>b.onclick=()=>{const i=S.myField.findIndex(c=>c.id===b.dataset.awakenDestroy);if(i>=0){S.grave.push(S.myField.splice(i,1)[0]);q.destroyed++;message("自分のクリーチャーを破壊したよ。");render()}});
+  $("awaken-finish").onclick=()=>finishAwakening();
+  return
+ }
  if(pendingBlock){
   p.innerHTML='<b>CPUの攻撃！</b><br>「'+pendingBlock.blockerName+'」でブロックする？<br><button class="action good" id="blockAttack">ブロックする</button><button class="action" id="allowAttack">ブロックしない</button>';
   $("blockAttack").onclick=()=>resolvePlayerBlock(true);$("allowAttack").onclick=()=>resolvePlayerBlock(false);return
@@ -162,7 +170,7 @@ function resolveBolshackFire(targetId){
 function finishTrigger(use){
  if(!pendingTrigger)return;
  const card=pendingTrigger;pendingTrigger=null;
- if(use){if(card.attackChanceBolshack){pendingFireSpell={card,source:"trigger"};message("S・トリガー「"+card.name+"」！効果を解決するよ。");render();return}else if(card.kind==="クリーチャー"||card.kind==="ブロッカー"){if(S.myField.length<7){const waiting=enterBattleZone("you",card);if(waiting)return}else S.hand.push(card)}else if(card.discardDraw2){pendingSpell=card;message("S・トリガー「"+card.name+"」を使用！効果を選んでね。");render();return}else applyTriggerEffect("you",card);message("S・トリガー「"+card.name+"」をコストなしで使用！"+(card.kind==="呪文"?card.name+"の効果を解決したよ。":"バトルゾーンに出したよ。"))}
+ if(use){if(card.attackChanceBolshack){pendingFireSpell={card,source:"trigger"};message("S・トリガー「"+card.name+"」！効果を解決するよ。");render();return}else if(card.kind==="クリーチャー"||card.kind==="ブロッカー"){if(S.myField.length<7){const waiting=enterBattleZone("you",card);if(waiting)return}else S.hand.push(card)}else if(card.boryuAwakening){pendingAwakening={card,destroyed:0};selected=null;message(card.name+"を使用！破壊するクリーチャーを選んでね。");render();return}\n if(card.discardDraw2){pendingSpell=card;message("S・トリガー「"+card.name+"」を使用！効果を選んでね。");render();return}else applyTriggerEffect("you",card);message("S・トリガー「"+card.name+"」をコストなしで使用！"+(card.kind==="呪文"?card.name+"の効果を解決したよ。":"バトルゾーンに出したよ。"))}
  else{S.hand.push(card);message("S・トリガーを使わず、"+card.name+"を手札に加えたよ。")}
  if(pendingShieldQueue){continueShieldQueue()}else if(cpuFinishLog!==null){const log=cpuFinishLog;cpuFinishLog=null;completeCpuTurn(log)}else render()
 }
@@ -193,6 +201,16 @@ function summon(id){
  if(S.myField.length>=7){message("バトルゾーンがいっぱいだよ。");return}
  if(cost)tapMana(S.myMana,cost);S.mainActionStarted=true;S.hand.splice(i,1);selected=null;selectedField=null;if(c.evolution){pendingEvolution=c;message((freeEvolution?"G・ゼロ！":"")+"進化元にする火のドラゴンを選んでね。");render();return}const waiting=enterBattleZone("you",c);if(!waiting){message(c.name+"を召喚！"+(c.speedAttacker?"スピードアタッカーなので召喚したターンに攻撃できるよ。":"召喚したターンは攻撃できないよ。"));render()}
 }
+function finishAwakening(){
+ const q=pendingAwakening;if(!q)return;
+ pendingAwakening=null;
+ if(q.destroyed<3){message("暴龍の覚醒：3体以上破壊していないため、ドラゴンは出せないよ。");render();return}
+ const dragons=S.hand.filter(c=>c.kind!=="呪文"&&c.race&&c.race.includes("ドラゴン"));
+ if(!dragons.length){message("暴龍の覚醒：手札にドラゴンを持つクリーチャーがいないよ。");render();return}
+ const p=$("selectedPanel");
+ p.innerHTML="<b>手札からコストを支払わずに出すドラゴンを選んでね。</b>"+dragons.map(c=>"<button class='action good' data-awaken-dragon='"+c.id+"'>"+c.name+"</button>").join("");
+ p.querySelectorAll("[data-awaken-dragon]").forEach(b=>b.onclick=()=>{const i=S.hand.findIndex(c=>c.id===b.dataset.awakenDragon);if(i<0)return;const card=S.hand[i];if(S.myField.length>=7){message("バトルゾーンがいっぱいで出せないよ。");render();return}S.hand.splice(i,1);if(card.evolution){const bases=S.myField.filter(c=>c.color===card.evolutionColor&&c.race&&c.race.includes("ドラゴン"));if(!bases.length){S.hand.push(card);message("進化元がいないため、このドラゴンは出せないよ。");render();return}pendingEvolution=card;message("コストを支払わずに進化クリーチャーを出すよ。進化元を選んでね。");render();return}enterBattleZone("you",card);message("暴龍の覚醒："+card.name+"をコストを支払わずに出したよ。");render()});
+}
 function resolveYuai(card,mode,targetId){
  pendingSpell=null;
  if(mode==="draw"){
@@ -210,7 +228,7 @@ function useSpell(id){
  const i=S.hand.findIndex(c=>c.id===id);if(i<0)return;
  const card=S.hand[i];
  if(card.kind!=="呪文"){message("このカードは呪文ではないよ。");return}
- if(!card.discardDraw2&&!card.attackChanceBolshack&&card.effect!=="カードを1枚引く"){message("この呪文の効果はまだ実装されていないよ。");return}
+ if(!card.discardDraw2&&!card.attackChanceBolshack&&!card.boryuAwakening&&card.effect!=="カードを1枚引く"){message("この呪文の効果はまだ実装されていないよ。");return}
  if(S.myMana.filter(m=>!m.tapped).length<card.cost){message("使えるマナが足りないよ。");return}
  if(!tapMana(S.myMana,card.cost))return;
  S.mainActionStarted=true;S.hand.splice(i,1);S.grave.push(card);
