@@ -291,7 +291,7 @@ function cpuTurn(){
   if(S.cpuDeck.length)S.cpuHand.push(S.cpuDeck.pop());else{S.winner="you";message("CPUの山札がなくなった！あなたの勝利！");render();return}
   if(S.cpuMana.length<10&&S.cpuHand.length){const m=S.cpuHand.pop();m.tapped=false;S.cpuMana.push(m)}
   const ready=S.cpuMana.filter(c=>!c.tapped).length;
-  const affordable=S.cpuHand.filter(c=>effectiveSummonCost(c,"cpu")<=ready&&c.kind!=="呪文").sort((a,b)=>b.power-a.power)[0];
+  const affordable=S.cpuHand.filter(c=>effectiveSummonCost(c,"cpu")<=ready&&c.kind!=="呪文"&&!c.evolution).sort((a,b)=>b.power-a.power)[0];
   if(affordable&&S.cpuField.length<7){const cost=effectiveSummonCost(affordable,"cpu");S.cpuHand.splice(S.cpuHand.indexOf(affordable),1);tapMana(S.cpuMana,cost);enterBattleZone("cpu",affordable)}
   S.phase="battle";
   const attacker=S.cpuField.find(c=>c.mustAttack&&(!c.summoned||c.speedAttacker)&&!c.tapped)||S.cpuField.find(c=>(!c.summoned||c.speedAttacker)&&!c.tapped);
