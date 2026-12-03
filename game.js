@@ -7,17 +7,18 @@ const templates=[
  {name:"森の芽吹き手",cost:2,power:1000,color:"nature",kind:"クリーチャー"},
  {name:"光盾の守り手",cost:3,power:3000,color:"light",kind:"ブロッカー"},
  {name:"宵闇の狩人",cost:4,power:4000,color:"dark",kind:"クリーチャー"},
- {name:"小さな火種",cost:1,power:1000,color:"fire",kind:"クリーチャー"}
+ {name:"小さな火種",cost:1,power:1000,color:"fire",kind:"クリーチャー"},
+ {name:"光の救援",cost:3,power:0,color:"light",kind:"呪文",sTrigger:true,effect:"カードを1枚引く"}
 ];
 const cloneCard=t=>({...t,id:Math.random().toString(36).slice(2),tapped:false,summoned:true});
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-let S,selected=null,selectedField=null,cpuTimer=null;
+let S,selected=null,selectedField=null,cpuTimer=null,pendingTrigger=null;
 function newGame(){
  if(cpuTimer)clearTimeout(cpuTimer);
  const deck=()=>shuffle(Array.from({length:40},(_,i)=>cloneCard(templates[i%templates.length])));
  S={turn:1,player:"you",myDeck:deck(),cpuDeck:deck(),hand:[],cpuHand:[],myMana:[],cpuMana:[],myField:[],cpuField:[],myShields:[],cpuShields:[],grave:[],drawn:true,charged:false,winner:null};
  for(let i=0;i<5;i++){S.hand.push(S.myDeck.pop());S.cpuHand.push(S.cpuDeck.pop());S.myShields.push(S.myDeck.pop());S.cpuShields.push(S.cpuDeck.pop())}
- selected=null;selectedField=null;message("対戦開始！先攻1ターン目はドローなし。手札からマナを1枚チャージしよう。");render()
+ selected=null;selectedField=null;pendingTrigger=null;message("対戦開始！先攻1ターン目はドローなし。手札からマナを1枚チャージしよう。");render()
 }
 function message(t){$("message").textContent=t}
 function cardMarkup(c,field=false){return '<div class="card '+c.color+(field&&c.tapped?' tapped':'')+((selected===c.id||selectedField===c.id)?' selected':'')+'" data-id="'+c.id+'"><span class="cost">'+c.cost+'</span><strong>'+c.name+'</strong><span>'+c.kind+'</span><span class="power">'+c.power+' POWER</span></div>'}
@@ -44,6 +45,10 @@ function render(){
 }
 function renderSelection(){
  const p=$("selectedPanel"),c=S.hand.find(x=>x.id===selected),a=S.myField.find(x=>x.id===selectedField);
+ if(pendingTrigger){
+  p.innerHTML='<b>シールドからS・トリガー！</b><br>'+pendingTrigger.name+'をコストなしで使う？<br><button class="action good" id="useTrigger">S・トリガーを使う</button><button class="action" id="keepTrigger">手札に加える</button>';
+  $("useTrigger").onclick=()=>finishTrigger(true);$("keepTrigger").onclick=()=>finishTrigger(false);return
+ }
  if(c){
   p.innerHTML='<b>'+c.name+'</b>　コスト '+c.cost+'　パワー '+c.power+'<br><button class="action good" id="summon">召喚する</button><button class="action" id="charge">マナに置く</button>';
   $("summon").onclick=()=>summon(c.id);$("charge").onclick=()=>charge(c.id);return
@@ -57,6 +62,28 @@ function renderSelection(){
   p.querySelectorAll("[data-target]").forEach(b=>b.onclick=()=>attack(a.id,b.dataset.target));return
  }
  p.textContent="手札のカードを選ぶと召喚・マナチャージ、バトルゾーンのカードを選ぶと攻撃操作が表示されるよ。"
+}
+function applyTriggerEffect(owner,card){
+ if(card.effect==="カードを1枚引く"){
+  const deck=owner==="you"?S.myDeck:S.cpuDeck,hand=owner==="you"?S.hand:S.cpuHand;
+  if(deck.length)hand.push(deck.pop());else if(owner==="you")S.winner="cpu";else S.winner="you";
+ }
+}
+function shieldBreak(owner,card){
+ if(!card)return "シールドがブレイクされた。";
+ if(card.sTrigger){
+  if(owner==="you"){pendingTrigger=card;return "シールドからS・トリガー！使うか手札に加えるか選んでね。"}
+  applyTriggerEffect("cpu",card);return "CPUのS・トリガー「"+card.name+"」が発動！"+card.effect+"。";
+ }
+ (owner==="you"?S.hand:S.cpuHand).push(card);
+ return "ブレイクされたシールドは手札へ。";
+}
+function finishTrigger(use){
+ if(!pendingTrigger)return;
+ const card=pendingTrigger;pendingTrigger=null;
+ if(use){applyTriggerEffect("you",card);message("S・トリガー「"+card.name+"」をコストなしで使用！"+card.effect+"。")}
+ else{S.hand.push(card);message("S・トリガーを使わず、"+card.name+"を手札に加えたよ。")}
+ render()
 }
 function draw(){
  if(S.player!=="you"||S.drawn||S.winner)return;
@@ -101,7 +128,7 @@ function attack(id,target){
   message("CPUのブロッカー「"+blocker.name+"」がブロック！"+result);selectedField=null;render();return
  }
  if(target==="player"){
-  if(S.cpuShields.length){const shield=S.cpuShields.pop();S.cpuHand.push(shield);message("シールドを1枚ブレイク！ブレイクしたシールドはCPUの手札へ。")}
+  if(S.cpuShields.length){const shield=S.cpuShields.pop();message("シールドを1枚ブレイク！"+shieldBreak("cpu",shield))}
   else{S.winner="you";message("ダイレクトアタック成功！あなたの勝利！")}
  }else{
   const d=S.cpuField.find(c=>c.id===target&&c.tapped);
@@ -111,7 +138,7 @@ function attack(id,target){
  selectedField=null;render()
 }
 function cpuTurn(){
- if(S.player!=="you"||S.winner)return;
+ if(S.player!=="you"||S.winner||pendingTrigger)return;
  S.player="cpu";message("CPUのターン。");render();
  cpuTimer=setTimeout(()=>{
   S.cpuMana.forEach(c=>c.tapped=false);S.cpuField.forEach(c=>{c.tapped=false;c.summoned=false});
@@ -126,7 +153,7 @@ function cpuTurn(){
    attacker.tapped=true;
    const blocker=S.myField.find(c=>c.kind==="ブロッカー"&&!c.tapped);
    if(blocker){log="あなたのブロッカー「"+blocker.name+"」がCPUの攻撃をブロック！"+battle(attacker,blocker,S.cpuField,S.myField)}
-   else if(S.myShields.length){const shield=S.myShields.pop();S.hand.push(shield);log="CPUの攻撃！シールドを1枚ブレイクされた。ブレイクされたシールドは手札へ。"}
+   else if(S.myShields.length){const shield=S.myShields.pop();log="CPUの攻撃！シールドを1枚ブレイクされた。"+shieldBreak("you",shield)}
    else{S.winner="cpu";log="CPUのダイレクトアタック！CPUの勝利。"}
   }
   if(!S.winner){S.myMana.forEach(c=>c.tapped=false);S.myField.forEach(c=>{c.tapped=false;c.summoned=false});S.player="you";S.turn++;S.drawn=false;S.charged=false;message(log+" あなたのターン！マナがアンタップしたよ。")}
