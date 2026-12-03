@@ -117,7 +117,12 @@ function enterBattleZone(owner,card){
  const field=owner==="you"?S.myField:S.cpuField;
  if(field.length>=7)return false;
  card.tapped=false;card.summoned=!card.speedAttacker;field.push(card);
- if(card.galawald){pendingGalawald={owner,card,afterAttack:null};message(card.name+"の登場時能力！相手クリーチャーとバトルさせる？");render();return true}
+ if(card.galawald){
+  if(owner==="you"){pendingGalawald={owner,card,afterAttack:null};message(card.name+"の登場時能力！相手クリーチャーとバトルさせる？");render();return true}
+  const target=S.myField.slice().sort((a,b)=>effectivePower(a)-effectivePower(b))[0];
+  if(target){const result=battle(card,target,S.cpuField,S.myField,false);message(card.name+"の登場時能力："+result);if(S.cpuField.includes(card)&&!S.winner&&S.cpuDeck.length)S.cpuHand.push(S.cpuDeck.pop());}
+  return false
+}
  if(card.destroyCostLimit!==undefined){
   const targets=(owner==="you"?S.cpuField:S.myField).filter(c=>c.cost<=card.destroyCostLimit);
   if(targets.length){
@@ -163,7 +168,7 @@ function resolveBolshackFire(targetId){
  if(!attacker||!defender){message("対象が見つからなかったよ。");render();return}
  const bonus=S.grave.filter(c=>c.owner==="you"&&c.color==="fire").length*pending.card.powerBoostPerFireGrave;
  attacker.temporaryPowerBonus=bonus;
- const result=battle(attacker,defender,S.myField,S.cpuField);
+ const result=battle(attacker,defender,S.myField,S.cpuField,false);
  delete attacker.temporaryPowerBonus;
  message("ボルシャック・ファイアー！"+attacker.name+"のパワー+"+bonus+"。"+result);
  render()
@@ -225,6 +230,8 @@ function resolveYuai(card,mode,targetId){
   const i=S.cpuField.findIndex(c=>c.id===targetId&&c.power<=2000);
   if(i>=0){const victim=S.cpuField.splice(i,1)[0];S.grave.push(victim);message("友愛の天秤："+victim.name+"を破壊したよ。")}
  }
+ if(pendingShieldQueue){continueShieldQueue();return}
+ if(cpuFinishLog!==null){const log=cpuFinishLog;cpuFinishLog=null;completeCpuTurn(log);return}
  render();
 }
 function useSpell(id){
@@ -274,8 +281,8 @@ function completeEvolution(card,baseId){
  const base=S.myField[i];card.evolutionBase=base;card.tapped=base.tapped;card.summoned=true;S.myField[i]=card;pendingEvolution=null;
  message("「"+base.name+"」の上に進化！");render()
 }
-function battle(attacker,defender,attackerField,defenderField){
- attacker.tapped=true;defender.tapped=true;
+function battle(attacker,defender,attackerField,defenderField,tapForBattle=true){
+ if(tapForBattle){attacker.tapped=true;defender.tapped=true;}
  const attackPower=effectivePower(attacker),defensePower=effectivePower(defender);
  if(attackPower>defensePower){removeFrom(defenderField,defender);S.grave.push(defender);return attacker.name+"が"+defender.name+"とのバトルに勝利！"}
  if(attackPower<defensePower){removeFrom(attackerField,attacker);S.grave.push(attacker);return defender.name+"がバトルに勝利！"}
@@ -304,17 +311,17 @@ function resolveGalawald(targetId){
  const attacker=own.find(c=>c.id===pending.card.id);
  const defender=foe.find(c=>c.id===targetId);
  let won=false;
- if(attacker&&defender){const before=foe.includes(defender);const result=battle(attacker,defender,own,foe);won=before&&!foe.includes(defender)&&own.includes(attacker);message(pending.card.name+"の能力："+result)}
+ if(attacker&&defender){const before=foe.includes(defender);const result=battle(attacker,defender,own,foe,false);won=before&&!foe.includes(defender)&&own.includes(attacker);message(pending.card.name+"の能力："+result)}
  else message(pending.card.name+"の能力を使用しなかったよ。");
  if(won){const deck=pending.owner==="you"?S.myDeck:S.cpuDeck,hand=pending.owner==="you"?S.hand:S.cpuHand;if(deck.length)hand.push(deck.pop());else S.winner=pending.owner==="you"?"cpu":"you";message(pending.card.name+"がバトルに勝利！カードを1枚引いたよ。")}
- if(pending.afterAttack&&pending.owner==="you"&&!S.winner){const target=pending.afterAttack.target;const a=S.myField.find(c=>c.id===pending.card.id);if(a){if(target==="player"){if(S.cpuShields.length){const breaks=Math.min(a.tBreaker?3:a.wBreaker?2:1,S.cpuShields.length);startShieldBreaks("cpu",breaks,"攻撃を続行！シールドを"+breaks+"枚ブレイク！",null)}else{S.winner="you";message("ダイレクトアタック成功！あなたの勝利！")}}else{const d=S.cpuField.find(c=>c.id===target&&c.tapped);if(d)message("攻撃を続行！"+battle(a,d,S.myField,S.cpuField));}}}
+ if(pending.afterAttack&&pending.owner==="you"&&!S.winner){const target=pending.afterAttack.target;const a=S.myField.find(c=>c.id===pending.card.id);if(a){if(target==="player"){if(S.cpuShields.length){const breaks=Math.min(a.tBreaker?3:a.wBreaker?2:1,S.cpuShields.length);startShieldBreaks("cpu",breaks,"攻撃を続行！シールドを"+breaks+"枚ブレイク！",null)}else{S.winner="you";message("ダイレクトアタック成功！あなたの勝利！")}}else{const d=S.cpuField.find(c=>c.id===target&&c.tapped);if(d)message("攻撃を続行！"+battle(a,d,S.myField,S.cpuField,false));}}}
  render();
 }
 function attack(id,target){
  if(S.player!=="you"||S.winner||pendingTrigger||pendingBlock||pendingGalawald||S.phase!=="battle")return;
  const a=S.myField.find(c=>c.id===id);if(!a||a.tapped||(a.summoned&&!a.speedAttacker))return;
  if(a.galawald&&!a._galawaldAttackUsed){
-  a._galawaldAttackUsed=true;pendingGalawald={owner:"you",card:a,afterAttack:{target}};message(a.name+"の攻撃時能力！相手クリーチャーとバトルさせる？");render();return
+  a._galawaldAttackUsed=true;a.tapped=true;pendingGalawald={owner:"you",card:a,afterAttack:{target}};message(a.name+"の攻撃時能力！相手クリーチャーとバトルさせる？");render();return
  }
  a._galawaldAttackUsed=false;
  a.tapped=true;
