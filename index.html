@@ -9,7 +9,20 @@
 </head>
 <body>
 <main class="app">
-  <header><div><p class="eyebrow">CARD BATTLE PROTOTYPE</p><h1>DUEL MASTERS <span>AI BATTLE</span></h1></div><button id="restart" class="subtle">やり直す</button></header>
+  <section id="titleScreen" class="titleScreen">
+    <div class="titleBrand"><p class="titleEyebrow">CARD BATTLE PROJECT</p><h1>DUEL MASTERS</h1><p class="titleSubtitle">STRATEGY CARD BATTLE</p></div>
+    <div class="modeMenu">
+      <p class="menuCaption">GAME MODE</p>
+      <button class="modeButton" id="cpuMode"><strong>CPU対戦</strong><span>コンピューターと対戦する</span></button>
+      <button class="modeButton futureMode" disabled><strong>2人対戦</strong><span>準備中・同じ端末で対戦</span></button>
+      <button class="modeButton futureMode" disabled><strong>オンライン対戦</strong><span>準備中・通信対戦</span></button>
+      <button class="modeButton futureMode" disabled><strong>デッキ編集</strong><span>準備中・自分のデッキを作成</span></button>
+      <button class="modeButton futureMode" disabled><strong>設定</strong><span>準備中</span></button>
+    </div>
+    <p class="titleFootnote">開発中のゲームです。モードは今後追加されます。</p>
+  </section>
+  <div id="gameScreen" class="gameScreen" hidden>
+  <header><div><p class="eyebrow">CARD BATTLE PROTOTYPE</p><h1>DUEL MASTERS <span>AI BATTLE</span></h1></div><div class="headerActions"><button id="backToTitle" class="subtle">タイトルへ</button><button id="restart" class="subtle">やり直す</button></div></header>
   <div class="turnbar"><b id="turnLabel">あなたのターン</b><span id="phaseLabel">メインフェイズ</span><span id="turnNumber">TURN 1</span></div>
 
   <section class="zone cpu">
@@ -38,7 +51,8 @@
   </section>
   <footer><button id="endTurn" class="primary">ターン終了</button></footer>
   <p class="note">開発中の試作品です。カード効果やルールは段階的に追加します。</p>
+</div>
 </main>
-<script src="game.js?v=20261203-7"></script>
+<script src="game.js?v=20261203-8"></script>
 </body>
 </html>
