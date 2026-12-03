@@ -1,5 +1,5 @@
 (()=>{
-const builtins=[];
+const builtins=[{id:"bolshack-dragon",name:"ボルシャック・ドラゴン",race:"アーマード・ドラゴン",cost:6,power:6000,color:"fire",kind:"クリーチャー",wBreaker:true,attackGraveFirePower:1000}];
 const key="dm-ai-deck-data-v2";
 const read=()=>{try{return JSON.parse(localStorage.getItem(key))||{customCards:[],decks:[],selectedDeckId:"starter"}}catch(e){return {customCards:[],decks:[],selectedDeckId:"starter"}}};
 let data=read();
