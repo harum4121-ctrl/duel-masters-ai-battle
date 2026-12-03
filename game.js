@@ -11,7 +11,7 @@ function newGame(){
  selected=null;selectedField=null;pendingTrigger=null;pendingBlock=null;cpuFinishLog=null;pendingShieldQueue=null;message("対戦開始！先攻1ターン目はドローなし。手札からマナを1枚チャージしよう。");render()
 }
 function message(t){$("message").textContent=t}
-function cardMarkup(c,field=false){const abilities=[c.sTrigger?"S・トリガー":"",c.speedAttacker?"スピードアタッカー":"",c.wBreaker?"W・ブレイカー":"",c.attackGraveFirePower?"攻撃中：墓地の火文明カード1枚につき+1000":"",c.race||""].filter(Boolean).join(" / ");return '<div class="card '+c.color+(field&&c.tapped?' tapped':'')+((selected===c.id||selectedField===c.id)?' selected':'')+'" data-id="'+c.id+'"><span class="cost">'+c.cost+'</span><strong>'+c.name+'</strong><span>'+c.kind+(abilities?" / "+abilities:"")+(c.kind==="ブロッカー"?" / ブロッカー":"")+'</span><span class="power">'+c.power+' POWER</span></div>'}
+function cardMarkup(c,field=false){const abilities=[c.sTrigger?"S・トリガー":"",c.speedAttacker?"スピードアタッカー":"",c.wBreaker?"W・ブレイカー":"",c.attackGraveFirePower?"攻撃中：墓地の火文明カード1枚につき+1000":"",c.mustAttack?"可能なら毎ターン攻撃":",c.race||""].filter(Boolean).join(" / ");return '<div class="card '+c.color+(field&&c.tapped?' tapped':'')+((selected===c.id||selectedField===c.id)?' selected':'')+'" data-id="'+c.id+'"><span class="cost">'+c.cost+'</span><strong>'+c.name+'</strong><span>'+c.kind+(abilities?" / "+abilities:"")+(c.kind==="ブロッカー"?" / ブロッカー":"")+'</span><span class="power">'+c.power+' POWER</span></div>'}
 function manaMarkup(mana){return mana.map(c=>'<i class="manaOrb '+(c.tapped?'manaTapped':'')+'" title="'+c.name+(c.tapped?'（タップ中）':'（アンタップ）')+'"></i>').join('')||'<span class="empty">まだマナはありません</span>'}
 function render(){
  $("turnLabel").textContent=S.winner?(S.winner==="you"?"あなたの勝利！":"CPUの勝利"):S.player==="you"?"あなたのターン":"CPUのターン";
@@ -209,7 +209,7 @@ function cpuTurn(){
   const affordable=S.cpuHand.filter(c=>c.cost<=ready&&c.kind!=="呪文").sort((a,b)=>b.power-a.power)[0];
   if(affordable&&S.cpuField.length<7){S.cpuHand.splice(S.cpuHand.indexOf(affordable),1);tapMana(S.cpuMana,affordable.cost);affordable.summoned=!affordable.speedAttacker;affordable.tapped=false;S.cpuField.push(affordable)}
   S.phase="battle";
-  const attacker=S.cpuField.find(c=>(!c.summoned||c.speedAttacker)&&!c.tapped);
+  const attacker=S.cpuField.find(c=>c.mustAttack&&(!c.summoned||c.speedAttacker)&&!c.tapped)||S.cpuField.find(c=>(!c.summoned||c.speedAttacker)&&!c.tapped);
   if(attacker){attacker.tapped=true;resolveCpuAttack(attacker,"CPUはターンを進めたよ。");}
   else completeCpuTurn("CPUはターンを進めたよ。");
  },650)
@@ -237,6 +237,8 @@ function advancePhase(){
   S.phase="battle";selected=null;selectedField=null;
   message("バトルフェイズに移行したよ。メインフェイズには戻れないよ。");render();return;
  }
+ const mustAttack=S.myField.find(c=>c.mustAttack&&!c.tapped&&(!c.summoned||c.speedAttacker));
+ if(mustAttack){message("「"+mustAttack.name+"」は可能なら毎ターン攻撃しなければならないよ。先にこのクリーチャーで攻撃してね。");selectedField=mustAttack.id;selected=null;render();return}
  cpuTurn();
 }
 showTitle();
