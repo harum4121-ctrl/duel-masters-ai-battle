@@ -278,7 +278,7 @@ function effectivePower(card){
 function completeEvolution(card,baseId){
  const i=S.myField.findIndex(c=>c.id===baseId&&c.color==="fire"&&c.race&&c.race.includes("ドラゴン"));
  if(i<0){pendingEvolution=null;render();return}
- const base=S.myField[i];card.evolutionBase=base;card.tapped=base.tapped;card.summoned=true;S.myField[i]=card;pendingEvolution=null;
+ const base=S.myField[i];card.evolutionBase=base;card.tapped=base.tapped;card.summoned=false;S.myField[i]=card;pendingEvolution=null;
  message("「"+base.name+"」の上に進化！");render()
 }
 function battle(attacker,defender,attackerField,defenderField,tapForBattle=true){
