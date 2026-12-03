@@ -90,7 +90,7 @@ function shieldBreak(owner,card){
 function finishTrigger(use){
  if(!pendingTrigger)return;
  const card=pendingTrigger;pendingTrigger=null;
- if(use){if(card.kind==="クリーチャー"||card.kind==="ブロッカー"){if(S.myField.length<7){card.tapped=false;card.summoned=false;S.myField.push(card)}else S.hand.push(card)}else applyTriggerEffect("you",card);message("S・トリガー「"+card.name+"」をコストなしで使用！"+(card.kind==="呪文"?card.effect:"バトルゾーンに出したよ。"))}
+ if(use){if(card.kind==="クリーチャー"||card.kind==="ブロッカー"){if(S.myField.length<7){card.tapped=false;card.summoned=false;S.myField.push(card)}else S.hand.push(card)}else if(card.discardDraw2){pendingSpell=card;message("S・トリガー「"+card.name+"」を使用！効果を選んでね。");render();return}else applyTriggerEffect("you",card);message("S・トリガー「"+card.name+"」をコストなしで使用！"+(card.kind==="呪文"?card.name+"の効果を解決したよ。":"バトルゾーンに出したよ。"))}
  else{S.hand.push(card);message("S・トリガーを使わず、"+card.name+"を手札に加えたよ。")}
  if(pendingShieldQueue){continueShieldQueue()}else if(cpuFinishLog!==null){const log=cpuFinishLog;cpuFinishLog=null;completeCpuTurn(log)}else render()
 }
