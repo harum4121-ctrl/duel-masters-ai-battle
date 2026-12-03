@@ -141,9 +141,9 @@ function summon(id){
  if(S.phase!=="main"){message("クリーチャーを召喚できるのはメインフェイズだよ。");return}
  const i=S.hand.findIndex(c=>c.id===id);if(i<0)return;const c=S.hand[i];
  if(c.kind==="呪文"){message("呪文はクリーチャーのように召喚できないよ。");return}
- if(S.myMana.filter(m=>!m.tapped).length<c.cost){message("使えるマナが足りないよ。");return}
+ const cost=effectiveSummonCost(c,"you");if(S.myMana.filter(m=>!m.tapped).length<cost){message("使えるマナが足りないよ。（必要マナ："+cost+"）");return}
  if(S.myField.length>=7){message("バトルゾーンがいっぱいだよ。");return}
- tapMana(S.myMana,c.cost);S.mainActionStarted=true;S.hand.splice(i,1);selected=null;selectedField=null;const waiting=enterBattleZone("you",c);if(!waiting){message(c.name+"を召喚！"+(c.speedAttacker?"スピードアタッカーなので召喚したターンに攻撃できるよ。":"召喚したターンは攻撃できないよ。"));render()}
+ tapMana(S.myMana,cost);S.mainActionStarted=true;S.hand.splice(i,1);selected=null;selectedField=null;const waiting=enterBattleZone("you",c);if(!waiting){message(c.name+"を召喚！"+(c.speedAttacker?"スピードアタッカーなので召喚したターンに攻撃できるよ。":"召喚したターンは攻撃できないよ。"));render()}
 }
 function resolveYuai(card,mode,targetId){
  pendingSpell=null;
@@ -173,6 +173,12 @@ function useSpell(id){
  selected=null;selectedField=null;message(result);render()
 }
 function removeFrom(field,card){const i=field.indexOf(card);if(i>=0)field.splice(i,1)}
+function effectiveSummonCost(card,owner){
+ if(!card.race||!card.race.includes("ドラゴン"))return card.cost;
+ const field=owner==="you"?S.myField:S.cpuField;
+ const reduction=field.filter(c=>c.dragonCostReduction).reduce((sum,c)=>sum+c.dragonCostReduction,0);
+ return Math.max(1,card.cost-reduction)
+}
 function effectivePower(card){const bonus=card.attackGraveFirePower?S.grave.filter(c=>c.owner===card.owner&&c.color==="fire").length*card.attackGraveFirePower:0;return card.power+bonus}
 function battle(attacker,defender,attackerField,defenderField){
  attacker.tapped=true;defender.tapped=true;
@@ -260,8 +266,8 @@ function cpuTurn(){
   if(S.cpuDeck.length)S.cpuHand.push(S.cpuDeck.pop());else{S.winner="you";message("CPUの山札がなくなった！あなたの勝利！");render();return}
   if(S.cpuMana.length<10&&S.cpuHand.length){const m=S.cpuHand.pop();m.tapped=false;S.cpuMana.push(m)}
   const ready=S.cpuMana.filter(c=>!c.tapped).length;
-  const affordable=S.cpuHand.filter(c=>c.cost<=ready&&c.kind!=="呪文").sort((a,b)=>b.power-a.power)[0];
-  if(affordable&&S.cpuField.length<7){S.cpuHand.splice(S.cpuHand.indexOf(affordable),1);tapMana(S.cpuMana,affordable.cost);enterBattleZone("cpu",affordable)}
+  const affordable=S.cpuHand.filter(c=>effectiveSummonCost(c,"cpu")<=ready&&c.kind!=="呪文").sort((a,b)=>b.power-a.power)[0];
+  if(affordable&&S.cpuField.length<7){const cost=effectiveSummonCost(affordable,"cpu");S.cpuHand.splice(S.cpuHand.indexOf(affordable),1);tapMana(S.cpuMana,cost);enterBattleZone("cpu",affordable)}
   S.phase="battle";
   const attacker=S.cpuField.find(c=>c.mustAttack&&(!c.summoned||c.speedAttacker)&&!c.tapped)||S.cpuField.find(c=>(!c.summoned||c.speedAttacker)&&!c.tapped);
   if(attacker){attacker.tapped=true;resolveCpuAttack(attacker,"CPUはターンを進めたよ。");}
