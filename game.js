@@ -186,7 +186,7 @@ function cpuTurn(){
   else completeCpuTurn("CPUはターンを進めたよ。");
  },650)
 }
-$("draw").onclick=draw;$("endTurn").onclick=cpuTurn;$("restart").onclick=newGame;
+$("endTurn").onclick=cpuTurn;$("restart").onclick=newGame;
 $("hand").addEventListener("click",e=>{const el=e.target.closest(".card");if(!el)return;selected=el.dataset.id;selectedField=null;render()});
 $("myField").addEventListener("click",e=>{const el=e.target.closest(".card");if(!el)return;selectedField=el.dataset.id;selected=null;render()});
 newGame();
