@@ -1,21 +1,9 @@
 (()=>{
-const builtins=[
-{id:"red-dragon",name:"紅蓮の小竜",cost:2,power:2000,color:"fire",kind:"クリーチャー"},
-{id:"fire-warrior",name:"火炎の戦士",cost:3,power:3000,color:"fire",kind:"クリーチャー"},
-{id:"roaring-dragon",name:"轟きのドラゴン",cost:5,power:6000,color:"fire",kind:"クリーチャー",wBreaker:true},
-{id:"swift-soldier",name:"疾風の突撃兵",cost:3,power:3000,color:"fire",kind:"クリーチャー",speedAttacker:true},
-{id:"sanctuary-beast",name:"聖域の守護獣",cost:4,power:4000,color:"light",kind:"クリーチャー",sTrigger:true},
-{id:"blue-guide",name:"蒼波の案内人",cost:2,power:2000,color:"water",kind:"クリーチャー"},
-{id:"forest-bud",name:"森の芽吹き手",cost:2,power:1000,color:"nature",kind:"クリーチャー"},
-{id:"light-guardian",name:"光盾の守り手",cost:3,power:3000,color:"light",kind:"ブロッカー"},
-{id:"night-hunter",name:"宵闇の狩人",cost:4,power:4000,color:"dark",kind:"クリーチャー"},
-{id:"small-flame",name:"小さな火種",cost:1,power:1000,color:"fire",kind:"クリーチャー"},
-{id:"light-rescue",name:"光の救援",cost:3,power:0,color:"light",kind:"呪文",sTrigger:true,effect:"カードを1枚引く"}
-];
-const key="dm-ai-deck-data-v1";
+const builtins=[];
+const key="dm-ai-deck-data-v2";
 const read=()=>{try{return JSON.parse(localStorage.getItem(key))||{customCards:[],decks:[],selectedDeckId:"starter"}}catch(e){return {customCards:[],decks:[],selectedDeckId:"starter"}}};
 let data=read();
-const starter=()=>[...builtins.slice(0,9),builtins[10]].flatMap(c=>Array(4).fill(c.id));
+const starter=()=>[];
 if(!data.decks.length)data.decks=[{id:"starter",name:"はじめてのデッキ",cardIds:starter()}];
 if(!data.decks.some(d=>d.id===data.selectedDeckId))data.selectedDeckId=data.decks[0].id;
 const save=()=>localStorage.setItem(key,JSON.stringify(data));
