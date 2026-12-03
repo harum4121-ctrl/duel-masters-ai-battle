@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id);
 const templates=window.DMDeck.getCardPool();
 const cloneCard=t=>({...t,id:Math.random().toString(36).slice(2),tapped:false,summoned:true});
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-let S,selected=null,selectedField=null,cpuTimer=null,pendingTrigger=null,pendingBlock=null,cpuFinishLog=null,pendingShieldQueue=null;
+let S,selected=null,selectedField=null,cpuTimer=null,pendingTrigger=null,pendingBlock=null,cpuFinishLog=null,pendingShieldQueue=null,pendingSpell=null;
 function newGame(){
  if(cpuTimer)clearTimeout(cpuTimer);
  const deck=()=>shuffle(Array.from({length:40},(_,i)=>cloneCard(templates[i%templates.length])));
@@ -39,6 +39,12 @@ function renderSelection(){
   p.innerHTML='<b>CPUの攻撃！</b><br>「'+pendingBlock.blockerName+'」でブロックする？<br><button class="action good" id="blockAttack">ブロックする</button><button class="action" id="allowAttack">ブロックしない</button>';
   $("blockAttack").onclick=()=>resolvePlayerBlock(true);$("allowAttack").onclick=()=>resolvePlayerBlock(false);return
  }
+ if(pendingSpell){
+  const card=pendingSpell;
+  p.innerHTML="<b>"+card.name+"の効果を選んでね。</b><br><button class=\"action good\" id=\"spellDiscard\">手札を1枚捨てて2枚引く</button><button class=\"action\" id=\"spellDestroy\">相手のパワー2000以下を1体破壊</button>";
+  $("spellDiscard").onclick=()=>{if(!S.hand.length){message("捨てる手札がないため、この効果は選べないよ。");return}p.innerHTML="<b>捨てるカードを選んでね。</b>"+S.hand.map(c=>"<button class=\"action\" data-discard=\""+c.id+"\">"+c.name+"</button>").join("");p.querySelectorAll("[data-discard]").forEach(b=>b.onclick=()=>resolveYuai(card,"draw",b.dataset.discard))};
+  $("spellDestroy").onclick=()=>{const targets=S.cpuField.filter(c=>c.power<=2000);if(!targets.length){message("破壊できる相手クリーチャーがいないよ。");return}p.innerHTML="<b>破壊するクリーチャーを選んでね。</b>"+targets.map(c=>"<button class=\"action\" data-destroy=\""+c.id+"\">"+c.name+"</button>").join("");p.querySelectorAll("[data-destroy]").forEach(b=>b.onclick=()=>resolveYuai(card,"destroy",b.dataset.destroy))};return
+ }
  if(pendingTrigger){
   p.innerHTML='<b>シールドからS・トリガー！</b><br>'+pendingTrigger.name+'をコストなしで使う？<br><button class="action good" id="useTrigger">S・トリガーを使う</button><button class="action" id="keepTrigger">手札に加える</button>';
   $("useTrigger").onclick=()=>finishTrigger(true);$("keepTrigger").onclick=()=>finishTrigger(false);return
@@ -60,6 +66,13 @@ function renderSelection(){
  p.textContent="手札のカードを選ぶと召喚・マナチャージ、バトルゾーンのカードを選ぶと攻撃操作が表示されるよ。"
 }
 function applyTriggerEffect(owner,card){
+ if(card.discardDraw2){
+  const hand=owner==="you"?S.hand:S.cpuHand,deck=owner==="you"?S.myDeck:S.cpuDeck;
+  const target=owner==="you"?S.cpuField:S.myField;
+  if(target.some(c=>c.power<=card.destroyPowerLimit)){const victim=target.filter(c=>c.power<=card.destroyPowerLimit).sort((a,b)=>a.power-b.power)[0];removeFrom(target,victim);S.grave.push(victim)}
+  else if(hand.length){S.grave.push(hand.pop());for(let i=0;i<2&&deck.length;i++)hand.push(deck.pop())}
+  return;
+ }
  if(card.effect==="カードを1枚引く"){
   const deck=owner==="you"?S.myDeck:S.cpuDeck,hand=owner==="you"?S.hand:S.cpuHand;
   if(deck.length)hand.push(deck.pop());else if(owner==="you")S.winner="cpu";else S.winner="you";
@@ -104,15 +117,28 @@ function summon(id){
  tapMana(S.myMana,c.cost);S.mainActionStarted=true;S.hand.splice(i,1);c.summoned=!c.speedAttacker;c.tapped=false;S.myField.push(c);selected=null;selectedField=null;
  message(c.name+"を召喚！"+(c.speedAttacker?"スピードアタッカーなので召喚したターンに攻撃できるよ。":"召喚したターンは攻撃できないよ。"));render()
 }
+function resolveYuai(card,mode,targetId){
+ pendingSpell=null;
+ if(mode==="draw"){
+  const i=S.hand.findIndex(c=>c.id===targetId);if(i>=0)S.grave.push(S.hand.splice(i,1)[0]);
+  for(let n=0;n<2;n++){if(S.myDeck.length)S.hand.push(S.myDeck.pop());else{S.winner="cpu";break}}
+  message("友愛の天秤：手札を1枚捨て、カードを2枚引いたよ。");
+ }else{
+  const i=S.cpuField.findIndex(c=>c.id===targetId&&c.power<=2000);
+  if(i>=0){const victim=S.cpuField.splice(i,1)[0];S.grave.push(victim);message("友愛の天秤："+victim.name+"を破壊したよ。")}
+ }
+ render();
+}
 function useSpell(id){
  if(S.player!=="you"||S.winner||S.phase!=="main"){message("呪文を使えるのは自分のメインフェイズだよ。");return}
  const i=S.hand.findIndex(c=>c.id===id);if(i<0)return;
  const card=S.hand[i];
  if(card.kind!=="呪文"){message("このカードは呪文ではないよ。");return}
- if(card.effect!=="カードを1枚引く"){message("この呪文の効果はまだ実装されていないよ。");return}
+ if(!card.discardDraw2&&card.effect!=="カードを1枚引く"){message("この呪文の効果はまだ実装されていないよ。");return}
  if(S.myMana.filter(m=>!m.tapped).length<card.cost){message("使えるマナが足りないよ。");return}
  if(!tapMana(S.myMana,card.cost))return;
  S.mainActionStarted=true;S.hand.splice(i,1);S.grave.push(card);
+ if(card.discardDraw2){pendingSpell=card;selected=null;message(card.name+"を使用！効果を選んでね。");render();return}
  let result=card.name+"を使用！"+card.effect+"。";
  if(S.myDeck.length){S.hand.push(S.myDeck.pop());if(S.myDeck.length===0){S.winner="cpu";result+=" 山札が0枚になったためCPUの勝利！";}}
  else{S.winner="cpu";result+=" 山札がないためCPUの勝利！";}
@@ -216,7 +242,7 @@ function cpuTurn(){
 }
 function showTitle(){
  if(cpuTimer)clearTimeout(cpuTimer);
- cpuTimer=null;S=null;selected=null;selectedField=null;pendingTrigger=null;pendingBlock=null;pendingShieldQueue=null;cpuFinishLog=null;
+ cpuTimer=null;S=null;selected=null;selectedField=null;pendingTrigger=null;pendingBlock=null;pendingShieldQueue=null;pendingSpell=null;cpuFinishLog=null;
  $("gameScreen").hidden=true;$("titleScreen").hidden=false;
 }
 function startGame(mode){
