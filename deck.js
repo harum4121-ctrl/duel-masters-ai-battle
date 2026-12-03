@@ -3,7 +3,8 @@ const builtins=[{id:"bolshack-dragon",name:"ボルシャック・ドラゴン",r
 {id:"super-ryu-king-bolshack",name:"超竜キング・ボルシャック",race:"アーマード・ドラゴン",cost:7,power:13000,color:"fire",kind:"進化クリーチャー",evolution:true,evolutionColor:"fire",gZeroBolshackDragon:true,tBreaker:true,powerAttackerPerFireGrave:1000},
 {id:"bolshack-fire",name:"ボルシャック・ファイアー",cost:7,color:"fire",kind:"呪文",sTrigger:true,attackChanceBolshack:true,powerBoostPerFireGrave:1000},
 {id:"bolshack-galawald",name:"ボルシャック・ガラワルド",race:"アーマード・ドラゴン",cost:8,power:9000,color:"fire",kind:"クリーチャー",speedAttacker:true,wBreaker:true,galawald:true},
-{id:"boryu-no-kakusei",name:"暴龍の覚醒",race:"オリジナル",cost:1,color:"fire",kind:"呪文",boryuAwakening:true}];
+{id:"boryu-no-kakusei",name:"暴龍の覚醒",race:"オリジナル",cost:1,color:"fire",kind:"呪文",boryuAwakening:true},
+{id:"kirimomi-yama-arashi",name:"キリモミ・ヤマアラシ",cost:1,color:"fire",kind:"呪文",kirimomiYamaArashi:true}];
 const key="dm-ai-deck-data-v2";
 const read=()=>{try{return JSON.parse(localStorage.getItem(key))||{customCards:[],decks:[],selectedDeckId:"starter"}}catch(e){return {customCards:[],decks:[],selectedDeckId:"starter"}}};
 let data=read();
