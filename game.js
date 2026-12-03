@@ -6,12 +6,12 @@ let S,selected=null,selectedField=null,cpuTimer=null,pendingTrigger=null,pending
 function newGame(){
  if(cpuTimer)clearTimeout(cpuTimer);
  const deck=()=>shuffle(Array.from({length:40},(_,i)=>cloneCard(templates[i%templates.length])));
- S={turn:1,player:"you",phase:"main",mainActionStarted:false,myDeck:window.DMDeck.buildSelectedDeck(),cpuDeck:deck(),hand:[],cpuHand:[],myMana:[],cpuMana:[],myField:[],cpuField:[],myShields:[],cpuShields:[],grave:[],drawn:true,charged:false,winner:null};
+ S={turn:1,player:"you",phase:"main",mainActionStarted:false,myDeck:window.DMDeck.buildSelectedDeck().map(c=>({...c,owner:"you"})),cpuDeck:deck().map(c=>({...c,owner:"cpu"})),hand:[],cpuHand:[],myMana:[],cpuMana:[],myField:[],cpuField:[],myShields:[],cpuShields:[],grave:[],drawn:true,charged:false,winner:null};
  for(let i=0;i<5;i++){S.hand.push(S.myDeck.pop());S.cpuHand.push(S.cpuDeck.pop());S.myShields.push(S.myDeck.pop());S.cpuShields.push(S.cpuDeck.pop())}
  selected=null;selectedField=null;pendingTrigger=null;pendingBlock=null;cpuFinishLog=null;pendingShieldQueue=null;message("対戦開始！先攻1ターン目はドローなし。手札からマナを1枚チャージしよう。");render()
 }
 function message(t){$("message").textContent=t}
-function cardMarkup(c,field=false){const abilities=[c.sTrigger?"S・トリガー":"",c.speedAttacker?"スピードアタッカー":"",c.wBreaker?"W・ブレイカー":""].filter(Boolean).join(" / ");return '<div class="card '+c.color+(field&&c.tapped?' tapped':'')+((selected===c.id||selectedField===c.id)?' selected':'')+'" data-id="'+c.id+'"><span class="cost">'+c.cost+'</span><strong>'+c.name+'</strong><span>'+c.kind+(abilities?" / "+abilities:"")+(c.kind==="ブロッカー"?" / ブロッカー":"")+'</span><span class="power">'+c.power+' POWER</span></div>'}
+function cardMarkup(c,field=false){const abilities=[c.sTrigger?"S・トリガー":"",c.speedAttacker?"スピードアタッカー":"",c.wBreaker?"W・ブレイカー":"",c.attackGraveFirePower?"攻撃中：墓地の火文明カード1枚につき+1000":"",c.race||""].filter(Boolean).join(" / ");return '<div class="card '+c.color+(field&&c.tapped?' tapped':'')+((selected===c.id||selectedField===c.id)?' selected':'')+'" data-id="'+c.id+'"><span class="cost">'+c.cost+'</span><strong>'+c.name+'</strong><span>'+c.kind+(abilities?" / "+abilities:"")+(c.kind==="ブロッカー"?" / ブロッカー":"")+'</span><span class="power">'+c.power+' POWER</span></div>'}
 function manaMarkup(mana){return mana.map(c=>'<i class="manaOrb '+(c.tapped?'manaTapped':'')+'" title="'+c.name+(c.tapped?'（タップ中）':'（アンタップ）')+'"></i>').join('')||'<span class="empty">まだマナはありません</span>'}
 function render(){
  $("turnLabel").textContent=S.winner?(S.winner==="you"?"あなたの勝利！":"CPUの勝利"):S.player==="you"?"あなたのターン":"CPUのターン";
@@ -119,10 +119,12 @@ function useSpell(id){
  selected=null;selectedField=null;message(result);render()
 }
 function removeFrom(field,card){const i=field.indexOf(card);if(i>=0)field.splice(i,1)}
+function effectivePower(card){const bonus=card.attackGraveFirePower?S.grave.filter(c=>c.owner===card.owner&&c.color==="fire").length*card.attackGraveFirePower:0;return card.power+bonus}
 function battle(attacker,defender,attackerField,defenderField){
  attacker.tapped=true;defender.tapped=true;
- if(attacker.power>defender.power){removeFrom(defenderField,defender);S.grave.push(defender);return attacker.name+"が"+defender.name+"とのバトルに勝利！"}
- if(attacker.power<defender.power){removeFrom(attackerField,attacker);S.grave.push(attacker);return defender.name+"がバトルに勝利！"}
+ const attackPower=effectivePower(attacker),defensePower=effectivePower(defender);
+ if(attackPower>defensePower){removeFrom(defenderField,defender);S.grave.push(defender);return attacker.name+"が"+defender.name+"とのバトルに勝利！"}
+ if(attackPower<defensePower){removeFrom(attackerField,attacker);S.grave.push(attacker);return defender.name+"がバトルに勝利！"}
  removeFrom(attackerField,attacker);removeFrom(defenderField,defender);S.grave.push(attacker,defender);return "相打ち！両方のクリーチャーが墓地へ。"
 }
 function continueShieldQueue(){
@@ -146,7 +148,7 @@ function attack(id,target){
  const a=S.myField.find(c=>c.id===id);if(!a||a.tapped||(a.summoned&&!a.speedAttacker))return;
  a.tapped=true;
  const blocker=S.cpuField.find(c=>c.kind==="ブロッカー"&&!c.tapped);
- const cpuShouldBlock=blocker && (blocker.power>=a.power && (S.cpuShields.length<=2 || blocker.power>a.power));
+ const attackPower=effectivePower(a);const cpuShouldBlock=blocker && (blocker.power>=attackPower && (S.cpuShields.length<=2 || blocker.power>attackPower));
  if(cpuShouldBlock){
   blocker.tapped=true;
   const result=battle(a,blocker,S.myField,S.cpuField);
