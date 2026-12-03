@@ -2,13 +2,13 @@ const $=id=>document.getElementById(id);
 const templates=window.DMDeck.getCardPool();
 const cloneCard=t=>({...t,id:Math.random().toString(36).slice(2),tapped:false,summoned:true});
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-let S,selected=null,selectedField=null,cpuTimer=null,pendingTrigger=null,pendingBlock=null,cpuFinishLog=null,pendingShieldQueue=null,pendingSpell=null,pendingEntryEffect=null,pendingEvolution=null;
+let S,selected=null,selectedField=null,cpuTimer=null,pendingTrigger=null,pendingBlock=null,cpuFinishLog=null,pendingShieldQueue=null,pendingSpell=null,pendingEntryEffect=null,pendingEvolution=null,pendingFireSpell=null;
 function newGame(){
  if(cpuTimer)clearTimeout(cpuTimer);
  const deck=()=>shuffle(Array.from({length:40},(_,i)=>cloneCard(templates[i%templates.length])));
  S={turn:1,player:"you",phase:"main",mainActionStarted:false,myDeck:window.DMDeck.buildSelectedDeck().map(c=>({...c,owner:"you"})),cpuDeck:deck().map(c=>({...c,owner:"cpu"})),hand:[],cpuHand:[],myMana:[],cpuMana:[],myField:[],cpuField:[],myShields:[],cpuShields:[],grave:[],drawn:true,charged:false,winner:null};
  for(let i=0;i<5;i++){S.hand.push(S.myDeck.pop());S.cpuHand.push(S.cpuDeck.pop());S.myShields.push(S.myDeck.pop());S.cpuShields.push(S.cpuDeck.pop())}
- selected=null;selectedField=null;pendingTrigger=null;pendingBlock=null;cpuFinishLog=null;pendingShieldQueue=null;pendingSpell=null;pendingEntryEffect=null;pendingEvolution=null;message("対戦開始！先攻1ターン目はドローなし。手札からマナを1枚チャージしよう。");render()
+ selected=null;selectedField=null;pendingTrigger=null;pendingBlock=null;cpuFinishLog=null;pendingShieldQueue=null;pendingSpell=null;pendingEntryEffect=null;pendingEvolution=null;pendingFireSpell=null;message("対戦開始！先攻1ターン目はドローなし。手札からマナを1枚チャージしよう。");render()
 }
 function message(t){$("message").textContent=t}
 function cardMarkup(c,field=false){const abilities=[c.sTrigger?"S・トリガー":"",c.speedAttacker?"スピードアタッカー":"",c.wBreaker?"W・ブレイカー":"",c.tBreaker?"T・ブレイカー":"",c.attackGraveFirePower?"攻撃中：墓地の火文明カード1枚につき+1000":"",c.mustAttack?"可能なら毎ターン攻撃":"",c.race||""].filter(Boolean).join(" / ");return '<div class="card '+c.color+(field&&c.tapped?' tapped':'')+((selected===c.id||selectedField===c.id)?' selected':'')+'" data-id="'+c.id+'"><span class="cost">'+c.cost+'</span><strong>'+c.name+'</strong><span>'+c.kind+(abilities?" / "+abilities:"")+(c.kind==="ブロッカー"?" / ブロッカー":"")+'</span><span class="power">'+c.power+' POWER</span></div>'}
@@ -53,6 +53,17 @@ function renderSelection(){
   p.querySelectorAll("[data-entry-destroy]").forEach(b=>b.onclick=()=>resolveEntryEffect("you",card,b.dataset.entryDestroy));
   return
  }
+ if(pendingFireSpell){
+  const own=S.myField,foe=S.cpuField;
+  if(!pendingFireSpell.attackerId){
+   p.innerHTML="<b>ボルシャック・ファイアー</b><br>パワーを上げる自分のクリーチャーを選んでね。"+own.map(c=>"<button class='action' data-fire-own='"+c.id+"'>"+c.name+"</button>").join("");
+   p.querySelectorAll("[data-fire-own]").forEach(b=>b.onclick=()=>{pendingFireSpell.boostId=b.dataset.fireOwn;render()});
+  }else{
+   p.innerHTML="<b>バトルさせる相手クリーチャーを選んでね。</b><br>"+foe.map(c=>"<button class='action' data-fire-foe='"+c.id+"'>"+c.name+"</button>").join("");
+   p.querySelectorAll("[data-fire-foe]").forEach(b=>b.onclick=()=>resolveBolshackFire(b.dataset.fireFoe));
+  }
+  return
+ }
  if(pendingSpell){
   const card=pendingSpell;
   p.innerHTML="<b>"+card.name+"の効果を選んでね。</b><br><button class=\"action good\" id=\"spellDiscard\">手札を1枚捨てて2枚引く</button><button class=\"action\" id=\"spellDestroy\">相手のパワー2000以下を1体破壊</button>";
@@ -74,7 +85,7 @@ function renderSelection(){
   const targets=S.cpuField.filter(x=>x.tapped);
   p.innerHTML='<b>'+a.name+'</b>　攻撃先を選んでね。<br><button class="action warn" id="attackPlayer">相手プレイヤーを攻撃</button>'+
    targets.map(t=>'<button class="action" data-target="'+t.id+'">'+t.name+'（タップ中）を攻撃</button>').join("");
-  $("attackPlayer").onclick=()=>attack(a.id,"player");
+  $("attackPlayer").onclick=()=>attack(a.id,"player");\n  if($("attackChance"))$("attackChance").onclick=()=>castBolshackFire(fire.id,a.id);
   p.querySelectorAll("[data-target]").forEach(b=>b.onclick=()=>attack(a.id,b.dataset.target));return
  }
  p.textContent="手札のカードを選ぶと召喚・マナチャージ、バトルゾーンのカードを選ぶと攻撃操作が表示されるよ。"
@@ -123,10 +134,28 @@ function shieldBreak(owner,card){
  (owner==="you"?S.hand:S.cpuHand).push(card);
  return "ブレイクされたシールドは手札へ。";
 }
+function castBolshackFire(cardId,attackerId){
+ const i=S.hand.findIndex(c=>c.id===cardId),a=S.myField.find(c=>c.id===attackerId);
+ if(i<0||!a||!a.name.includes("ボルシャック"))return;
+ const card=S.hand.splice(i,1)[0];S.grave.push(card);pendingFireSpell={card,attackerId,source:"attack"};
+ message("アタック・チャンス！ボルシャック・ファイアーを唱えたよ。");render()
+}
+function resolveBolshackFire(targetId){
+ if(!pendingFireSpell)return;
+ const pending=pendingFireSpell;pendingFireSpell=null;
+ const attacker=S.myField.find(c=>c.id===pending.boostId),defender=S.cpuField.find(c=>c.id===targetId);
+ if(!attacker||!defender){message("対象が見つからなかったよ。");render();return}
+ const bonus=S.grave.filter(c=>c.owner==="you"&&c.color==="fire").length*pending.card.powerBoostPerFireGrave;
+ attacker.temporaryPowerBonus=bonus;
+ const result=battle(attacker,defender,S.myField,S.cpuField);
+ delete attacker.temporaryPowerBonus;
+ message("ボルシャック・ファイアー！"+attacker.name+"のパワー+"+bonus+"。"+result);
+ render()
+}
 function finishTrigger(use){
  if(!pendingTrigger)return;
  const card=pendingTrigger;pendingTrigger=null;
- if(use){if(card.kind==="クリーチャー"||card.kind==="ブロッカー"){if(S.myField.length<7){const waiting=enterBattleZone("you",card);if(waiting)return}else S.hand.push(card)}else if(card.discardDraw2){pendingSpell=card;message("S・トリガー「"+card.name+"」を使用！効果を選んでね。");render();return}else applyTriggerEffect("you",card);message("S・トリガー「"+card.name+"」をコストなしで使用！"+(card.kind==="呪文"?card.name+"の効果を解決したよ。":"バトルゾーンに出したよ。"))}
+ if(use){if(card.attackChanceBolshack){pendingFireSpell={card,source:"trigger"};message("S・トリガー「"+card.name+"」！効果を解決するよ。");render();return}else if(card.kind==="クリーチャー"||card.kind==="ブロッカー"){if(S.myField.length<7){const waiting=enterBattleZone("you",card);if(waiting)return}else S.hand.push(card)}else if(card.discardDraw2){pendingSpell=card;message("S・トリガー「"+card.name+"」を使用！効果を選んでね。");render();return}else applyTriggerEffect("you",card);message("S・トリガー「"+card.name+"」をコストなしで使用！"+(card.kind==="呪文"?card.name+"の効果を解決したよ。":"バトルゾーンに出したよ。"))}
  else{S.hand.push(card);message("S・トリガーを使わず、"+card.name+"を手札に加えたよ。")}
  if(pendingShieldQueue){continueShieldQueue()}else if(cpuFinishLog!==null){const log=cpuFinishLog;cpuFinishLog=null;completeCpuTurn(log)}else render()
 }
@@ -174,7 +203,7 @@ function useSpell(id){
  const i=S.hand.findIndex(c=>c.id===id);if(i<0)return;
  const card=S.hand[i];
  if(card.kind!=="呪文"){message("このカードは呪文ではないよ。");return}
- if(!card.discardDraw2&&card.effect!=="カードを1枚引く"){message("この呪文の効果はまだ実装されていないよ。");return}
+ if(!card.discardDraw2&&!card.attackChanceBolshack&&card.effect!=="カードを1枚引く"){message("この呪文の効果はまだ実装されていないよ。");return}
  if(S.myMana.filter(m=>!m.tapped).length<card.cost){message("使えるマナが足りないよ。");return}
  if(!tapMana(S.myMana,card.cost))return;
  S.mainActionStarted=true;S.hand.splice(i,1);S.grave.push(card);
@@ -197,7 +226,7 @@ function effectivePower(card){
  const king=field.some(c=>c.powerAttackerPerFireGrave);
  const kingBonus=king?graveFire*1000:0;
  const ownBonus=card.attackGraveFirePower?graveFire*card.attackGraveFirePower:0;
- return card.power+ownBonus+kingBonus
+ return card.power+ownBonus+kingBonus+(card.temporaryPowerBonus||0)
 }
 function completeEvolution(card,baseId){
  const i=S.myField.findIndex(c=>c.id===baseId&&c.color==="fire"&&c.race&&c.race.includes("ドラゴン"));
@@ -301,7 +330,7 @@ function cpuTurn(){
 }
 function showTitle(){
  if(cpuTimer)clearTimeout(cpuTimer);
- cpuTimer=null;S=null;selected=null;selectedField=null;pendingTrigger=null;pendingBlock=null;pendingShieldQueue=null;pendingSpell=null;pendingEntryEffect=null;pendingEvolution=null;cpuFinishLog=null;
+ cpuTimer=null;S=null;selected=null;selectedField=null;pendingTrigger=null;pendingBlock=null;pendingShieldQueue=null;pendingSpell=null;pendingEntryEffect=null;pendingEvolution=null;pendingFireSpell=null;cpuFinishLog=null;
  $("gameScreen").hidden=true;$("titleScreen").hidden=false;
 }
 function startGame(mode){
@@ -317,7 +346,7 @@ $("endTurn").onclick=advancePhase;$("restart").onclick=newGame;
 $("hand").addEventListener("click",e=>{const el=e.target.closest(".card");if(!el)return;selected=el.dataset.id;selectedField=null;render()});
 $("myField").addEventListener("click",e=>{const el=e.target.closest(".card");if(!el)return;selectedField=el.dataset.id;selected=null;render()});
 function advancePhase(){
- if(S.player!=="you"||S.winner||pendingTrigger||pendingBlock||pendingSpell||pendingEntryEffect||pendingEvolution)return;
+ if(S.player!=="you"||S.winner||pendingTrigger||pendingBlock||pendingSpell||pendingEntryEffect||pendingEvolution||pendingFireSpell)return;
  if(S.phase==="main"){
   S.phase="battle";selected=null;selectedField=null;
   message("バトルフェイズに移行したよ。メインフェイズには戻れないよ。");render();return;
