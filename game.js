@@ -55,8 +55,8 @@ function renderSelection(){
  }
  if(c){
   if(S.phase!=="main"){p.innerHTML="<b>"+c.name+"</b><br>バトルフェイズ中は手札から召喚・マナチャージできないよ。";return}
-  p.innerHTML='<b>'+c.name+'</b>　コスト '+c.cost+(c.kind==="呪文"?"　S・トリガー":"　パワー "+c.power)+'<br>'+(c.kind==="呪文"?"<span>呪文の通常使用は今後追加予定。S・トリガーで使用できるよ。</span>":'<button class="action good" id="summon">召喚する</button>')+'<button class="action" id="charge">マナに置く</button>';
-  if(c.kind!=="呪文")$("summon").onclick=()=>summon(c.id);$("charge").onclick=()=>charge(c.id);return
+  p.innerHTML='<b>'+c.name+'</b>　コスト '+c.cost+(c.kind==="呪文"?"　S・トリガー":"　パワー "+c.power)+'<br>'+(c.kind==="呪文"?'<span>'+c.effect+'</span><br><button class="action good" id="castSpell">呪文を使う</button>':'<button class="action good" id="summon">召喚する</button>')+'<button class="action" id="charge">マナに置く</button>';
+  if(c.kind==="呪文")$("castSpell").onclick=()=>useSpell(c.id);else $("summon").onclick=()=>summon(c.id);$("charge").onclick=()=>charge(c.id);return
  }
  if(a){
   if(S.phase!=="battle"){p.innerHTML="<b>"+a.name+"</b><br>バトルフェイズに移行すると攻撃できるよ。";return}
@@ -113,6 +113,20 @@ function summon(id){
  if(S.myField.length>=7){message("バトルゾーンがいっぱいだよ。");return}
  tapMana(S.myMana,c.cost);S.mainActionStarted=true;S.hand.splice(i,1);c.summoned=true;c.tapped=false;S.myField.push(c);selected=null;selectedField=null;
  message(c.name+"を召喚！召喚したターンは攻撃できないよ。");render()
+}
+function useSpell(id){
+ if(S.player!=="you"||S.winner||S.phase!=="main"){message("呪文を使えるのは自分のメインフェイズだよ。");return}
+ const i=S.hand.findIndex(c=>c.id===id);if(i<0)return;
+ const card=S.hand[i];
+ if(card.kind!=="呪文"){message("このカードは呪文ではないよ。");return}
+ if(card.effect!=="カードを1枚引く"){message("この呪文の効果はまだ実装されていないよ。");return}
+ if(S.myMana.filter(m=>!m.tapped).length<card.cost){message("使えるマナが足りないよ。");return}
+ if(!tapMana(S.myMana,card.cost))return;
+ S.mainActionStarted=true;S.hand.splice(i,1);S.grave.push(card);
+ let result=card.name+"を使用！"+card.effect+"。";
+ if(S.myDeck.length){S.hand.push(S.myDeck.pop());if(S.myDeck.length===0){S.winner="cpu";result+=" 山札が0枚になったためCPUの勝利！";}}
+ else{S.winner="cpu";result+=" 山札がないためCPUの勝利！";}
+ selected=null;selectedField=null;message(result);render()
 }
 function removeFrom(field,card){const i=field.indexOf(card);if(i>=0)field.splice(i,1)}
 function battle(attacker,defender,attackerField,defenderField){
