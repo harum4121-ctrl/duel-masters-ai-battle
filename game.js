@@ -140,6 +140,7 @@ function attack(id,target){
 }
 function completeCpuTurn(log){
  if(pendingTrigger){cpuFinishLog=log;render();return}
+ cpuFinishLog=null;
  if(!S.winner){
   S.myMana.forEach(c=>c.tapped=false);S.myField.forEach(c=>{c.tapped=false;c.summoned=false});
   S.player="you";S.turn++;S.drawn=true;S.charged=false;
