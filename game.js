@@ -224,7 +224,7 @@ function removeFrom(field,card){const i=field.indexOf(card);if(i>=0)field.splice
 function effectiveSummonCost(card,owner){
  if(card.galawald){
   const creatures=S.myField.length+S.cpuField.length;
-  return Math.max(0,card.cost-creatures);
+  return Math.max(1,card.cost-creatures);
  }
  if(!card.race||!card.race.includes("ドラゴン"))return card.cost;
  const field=owner==="you"?S.myField:S.cpuField;
