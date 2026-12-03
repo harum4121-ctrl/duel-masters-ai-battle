@@ -99,7 +99,8 @@ function renderSelection(){
   const targets=S.cpuField.filter(x=>x.tapped);
   p.innerHTML='<b>'+a.name+'</b>　攻撃先を選んでね。<br><button class="action warn" id="attackPlayer">相手プレイヤーを攻撃</button>'+
    targets.map(t=>'<button class="action" data-target="'+t.id+'">'+t.name+'（タップ中）を攻撃</button>').join("");
-  $("attackPlayer").onclick=()=>attack(a.id,"player");\n  if($("attackChance"))$("attackChance").onclick=()=>castBolshackFire(fire.id,a.id);
+  $("attackPlayer").onclick=()=>attack(a.id,"player");
+  if($("attackChance"))$("attackChance").onclick=()=>castBolshackFire(fire.id,a.id);
   p.querySelectorAll("[data-target]").forEach(b=>b.onclick=()=>attack(a.id,b.dataset.target));return
  }
  p.textContent="手札のカードを選ぶと召喚・マナチャージ、バトルゾーンのカードを選ぶと攻撃操作が表示されるよ。"
@@ -170,7 +171,9 @@ function resolveBolshackFire(targetId){
 function finishTrigger(use){
  if(!pendingTrigger)return;
  const card=pendingTrigger;pendingTrigger=null;
- if(use){if(card.attackChanceBolshack){pendingFireSpell={card,source:"trigger"};message("S・トリガー「"+card.name+"」！効果を解決するよ。");render();return}else if(card.kind==="クリーチャー"||card.kind==="ブロッカー"){if(S.myField.length<7){const waiting=enterBattleZone("you",card);if(waiting)return}else S.hand.push(card)}else if(card.kirimomiYamaArashi){kirimomiBoostPending=true;selected=null;message(card.name+"を使用！次に召喚するクリーチャーのコストを1少なくし、スピードアタッカーを与えるよ。");render();return}\n if(card.boryuAwakening){pendingAwakening={card,destroyed:0};selected=null;message(card.name+"を使用！破壊するクリーチャーを選んでね。");render();return}\n if(card.discardDraw2){pendingSpell=card;message("S・トリガー「"+card.name+"」を使用！効果を選んでね。");render();return}else applyTriggerEffect("you",card);message("S・トリガー「"+card.name+"」をコストなしで使用！"+(card.kind==="呪文"?card.name+"の効果を解決したよ。":"バトルゾーンに出したよ。"))}
+ if(use){if(card.attackChanceBolshack){pendingFireSpell={card,source:"trigger"};message("S・トリガー「"+card.name+"」！効果を解決するよ。");render();return}else if(card.kind==="クリーチャー"||card.kind==="ブロッカー"){if(S.myField.length<7){const waiting=enterBattleZone("you",card);if(waiting)return}else S.hand.push(card)}else if(card.kirimomiYamaArashi){kirimomiBoostPending=true;selected=null;message(card.name+"を使用！次に召喚するクリーチャーのコストを1少なくし、スピードアタッカーを与えるよ。");render();return}
+ if(card.boryuAwakening){pendingAwakening={card,destroyed:0};selected=null;message(card.name+"を使用！破壊するクリーチャーを選んでね。");render();return}
+ if(card.discardDraw2){pendingSpell=card;message("S・トリガー「"+card.name+"」を使用！効果を選んでね。");render();return}else applyTriggerEffect("you",card);message("S・トリガー「"+card.name+"」をコストなしで使用！"+(card.kind==="呪文"?card.name+"の効果を解決したよ。":"バトルゾーンに出したよ。"))}
  else{S.hand.push(card);message("S・トリガーを使わず、"+card.name+"を手札に加えたよ。")}
  if(pendingShieldQueue){continueShieldQueue()}else if(cpuFinishLog!==null){const log=cpuFinishLog;cpuFinishLog=null;completeCpuTurn(log)}else render()
 }
@@ -195,7 +198,8 @@ function summon(id){
  const evolutionTargets=S.myField.filter(x=>x.color==="fire"&&x.race&&x.race.includes("ドラゴン"));
  const gZero=c.gZeroBolshackDragon&&S.myField.some(x=>x.name.includes("ボルシャック")&&x.race&&x.race.includes("ドラゴン"));
  const freeEvolution=c.evolution&&gZero&&evolutionTargets.length>0;
- const baseCost=freeEvolution?0:effectiveSummonCost(c,"you");\n const cost=kirimomiBoostPending?Math.max(1,baseCost-1):baseCost;
+ const baseCost=freeEvolution?0:effectiveSummonCost(c,"you");
+ const cost=kirimomiBoostPending?Math.max(1,baseCost-1):baseCost;
  if(c.evolution&&!evolutionTargets.length){message("進化元にできる自分の火のドラゴンがいないよ。");return}
  if(S.myMana.filter(m=>!m.tapped).length<cost){message("使えるマナが足りないよ。（必要マナ："+cost+"）");return}
  if(S.myField.length>=7){message("バトルゾーンがいっぱいだよ。");return}
