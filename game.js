@@ -219,6 +219,7 @@ function showTitle(){
 }
 function startGame(mode){
  if(mode!=="cpu")return;
+ if(window.DMDeck.getSelectedDeck().cardIds.length!==40){alert("デッキを40枚にしてから対戦を始めてね。");return}
  $("titleScreen").hidden=true;$("gameScreen").hidden=false;
  newGame();
 }
