@@ -363,3 +363,74 @@ footer{background:transparent}
  .handbox{padding:3px 6px}
  .middle{padding:2px 7px}
 }
+
+
+/* iPhone landscape safe-area + actual DOM layout correction */
+@media (orientation:landscape) and (max-height:900px){
+ html,body{height:100%;min-height:0;overflow:hidden}
+ body{padding:0}
+ .app{box-sizing:border-box;width:100%;max-width:none;height:100dvh;min-height:0;margin:0;overflow:hidden;padding:calc(env(safe-area-inset-top) + 4px) calc(env(safe-area-inset-right) + 7px) calc(env(safe-area-inset-bottom) + 4px) calc(env(safe-area-inset-left) + 7px)}
+ #gameScreen.gameScreen{box-sizing:border-box;width:100%;height:100%;min-height:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:34px 32px minmax(88px,1fr) 34px minmax(88px,1fr) minmax(120px,1.18fr) 34px;grid-template-areas:"head" "turn" "cpu" "middle" "player" "hand" "foot";gap:4px}
+ #gameScreen>header{grid-area:head;min-height:0;display:flex;align-items:center;justify-content:space-between;overflow:hidden;padding:0 3px}
+ #gameScreen>header>div:first-child{min-width:0}
+ #gameScreen>header .eyebrow{display:none}
+ #gameScreen>header h1{font-size:clamp(15px,2.3vw,23px);line-height:1;margin:0;white-space:nowrap}
+ #gameScreen .headerActions{display:flex;gap:5px;flex:0 0 auto}
+ #gameScreen .headerActions button{font-size:10px;padding:5px 8px;min-height:26px}
+ #gameScreen>.turnbar{grid-area:turn;min-height:0;padding:3px 9px;display:flex;align-items:center;justify-content:space-between;font-size:clamp(11px,1.5vw,15px)}
+ #gameScreen>.zone.cpu{grid-area:cpu}
+ #gameScreen>.middle{grid-area:middle}
+ #gameScreen>.zone.player{grid-area:player}
+ #gameScreen>.handbox{grid-area:hand;min-height:0;max-height:none;overflow:hidden;display:grid;grid-template-rows:18px minmax(0,1fr) auto;padding:4px 7px;gap:2px}
+ #gameScreen>footer{grid-area:foot;position:static;min-height:0;padding:0;display:block}
+ #gameScreen>footer button{width:100%;height:100%;min-height:0;padding:3px 8px;font-size:12px}
+ #gameScreen>.note{display:none}
+
+ #gameScreen>.zone{box-sizing:border-box;min-height:0;overflow:hidden;padding:4px 7px;display:grid;grid-template-columns:minmax(95px,18%) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);gap:2px 7px;align-items:center}
+ #gameScreen>.zone.cpu .playerline{grid-column:1;grid-row:1;display:block;min-width:0;margin:0;line-height:1.05}
+ #gameScreen>.zone.cpu .playerline>div{display:block}
+ #gameScreen>.zone.cpu .playerline small{display:block;font-size:9px;white-space:nowrap}
+ #gameScreen>.zone.cpu .counts{font-size:9px;white-space:nowrap}
+ #gameScreen>.zone.cpu .resource{grid-column:2;grid-row:1;margin:0;font-size:11px;display:flex;justify-content:space-between}
+ #gameScreen>.zone.cpu #cpuManaCards{grid-column:2;grid-row:2;min-height:0;display:flex;gap:2px;overflow:hidden}
+ #gameScreen>.zone.cpu #cpuShields{grid-column:1;grid-row:2;min-height:0;margin:0;display:flex;gap:2px;align-items:center}
+ #gameScreen>.zone.cpu .fieldlabel{grid-column:1;grid-row:3;margin:0;font-size:9px;align-self:center}
+ #gameScreen>.zone.cpu #cpuField{grid-column:2;grid-row:3;min-height:0;max-height:none;display:flex;flex-wrap:nowrap;align-items:center;gap:4px;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+ #gameScreen>.zone.player .fieldlabel{grid-column:1;grid-row:1;margin:0;font-size:9px}
+ #gameScreen>.zone.player #myField{grid-column:2;grid-row:1;min-height:0;max-height:none;display:flex;flex-wrap:nowrap;align-items:center;gap:4px;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+ #gameScreen>.zone.player #myShields{grid-column:1;grid-row:2;min-height:0;margin:0;display:flex;gap:2px;align-items:center}
+ #gameScreen>.zone.player .playerline{grid-column:1;grid-row:3;display:block;min-width:0;margin:0;line-height:1.05}
+ #gameScreen>.zone.player .playerline>div{display:block}
+ #gameScreen>.zone.player .playerline small{display:block;font-size:9px;white-space:nowrap}
+ #gameScreen>.zone.player .counts{font-size:9px;white-space:nowrap}
+ #gameScreen>.zone .shield{width:12px;height:16px;flex:0 0 12px;margin:0}
+ #gameScreen>.zone .field .card{box-sizing:border-box;flex:0 0 clamp(48px,5.4vw,68px);width:auto;height:clamp(62px,10dvh,82px);min-height:0;padding:3px;gap:1px}
+ #gameScreen>.zone .field .cardArtwork{height:22px;flex-basis:22px}
+ #gameScreen>.zone .field .card .cardName{font-size:7px;line-height:1.05;min-height:13px}
+ #gameScreen>.zone .field .cardType{font-size:5px;line-height:1}
+ #gameScreen>.zone .field .card .power{font-size:8px}
+ #gameScreen>.middle{box-sizing:border-box;min-height:0;padding:3px 8px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr;gap:8px;align-items:center}
+ #gameScreen>.middle .resource{margin:0;font-size:10px;white-space:nowrap}
+ #gameScreen>.middle .message{margin:0;font-size:clamp(9px,1.2vw,12px);line-height:1.15;min-width:0;overflow:hidden}
+ #gameScreen>.middle #manaCards{display:none}
+ #gameScreen .handtitle{display:flex;align-items:center;gap:8px;margin:0;min-height:0;font-size:11px}
+ #gameScreen .handtitle .hint{margin-left:auto;font-size:9px}
+ #gameScreen .hand{box-sizing:border-box;min-height:0;display:flex;flex-wrap:nowrap;align-items:center;overflow-x:auto;overflow-y:hidden;gap:6px;padding:2px 3px 5px;scrollbar-width:thin}
+ #gameScreen .hand .card{box-sizing:border-box;flex:0 0 clamp(62px,7vw,86px);width:auto;min-width:0;height:clamp(88px,15dvh,116px);min-height:0;padding:3px;gap:1px}
+ #gameScreen .hand .cardArtwork{height:clamp(23px,4.5dvh,34px);flex-basis:clamp(23px,4.5dvh,34px)}
+ #gameScreen .hand .card .cardName{font-size:7px;line-height:1.05;min-height:16px}
+ #gameScreen .hand .cardType{font-size:5px;line-height:1}
+ #gameScreen .hand .card .power{font-size:7px}
+ #gameScreen .hand .cost{width:16px;height:16px;flex-basis:16px;font-size:10px}
+ #gameScreen .selectedPanel{min-height:0;max-height:24px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;padding:1px 0 0;font-size:8px;line-height:1}
+ #gameScreen .selectedPanel button{padding:2px 6px;margin:0 2px;font-size:9px}
+}
+@media (orientation:landscape) and (max-height:520px){
+ #gameScreen.gameScreen{grid-template-rows:29px 27px minmax(72px,1fr) 28px minmax(72px,1fr) minmax(100px,1.15fr) 30px;gap:3px}
+ #gameScreen>.zone{padding:3px 5px;gap:1px 5px}
+ #gameScreen>.zone .field .card{height:58px;flex-basis:46px}
+ #gameScreen>.zone .field .cardArtwork{height:18px;flex-basis:18px}
+ #gameScreen .hand .card{height:80px;flex-basis:60px}
+ #gameScreen .hand .cardArtwork{height:20px;flex-basis:20px}
+ #gameScreen>.middle .message{font-size:9px}
+}
