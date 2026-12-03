@@ -252,3 +252,57 @@ footer{background:transparent}
  .selectedPanel{min-height:24px;padding-top:2px}
  footer button{padding:7px}
 }
+
+
+/* 対戦画面を一画面に固定し、手札だけ横スクロール */
+@media (orientation:landscape) and (max-height:900px){
+ html,body{width:100%;height:100%;min-height:0;overflow:hidden}
+ .app{width:100%;max-width:none;height:100dvh;min-height:0;overflow:hidden;margin:0;padding:5px 9px calc(5px + env(safe-area-inset-bottom));gap:0}
+ .gameScreen{width:100%;height:100%;min-height:0;overflow:hidden;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto minmax(118px,auto) auto;grid-template-areas:"head head" "turn turn" "cpu player" "middle middle" "hand hand" "foot foot";gap:5px}
+ .gameScreen>header{grid-area:head;min-height:0;padding:2px 2px 5px}
+ .gameScreen>.turnbar{grid-area:turn;min-height:0;padding:5px 10px}
+ .gameScreen>.zone.cpu{grid-area:cpu}
+ .gameScreen>.zone.player{grid-area:player}
+ .gameScreen>.middle{grid-area:middle}
+ .gameScreen>.handbox{grid-area:hand;min-height:0;max-height:31dvh;overflow:hidden}
+ .gameScreen>footer{grid-area:foot;position:static;min-height:0;padding:0}
+ .gameScreen>.note{display:none}
+ .zone{min-height:0;overflow:hidden;padding:7px 9px}
+ .zone .field{min-height:0;max-height:calc(100% - 105px);overflow-x:auto;overflow-y:hidden;flex-wrap:nowrap}
+ .zone .field .card{flex:0 0 68px;min-height:92px}
+ .zone .field .cardArtwork{height:29px;flex-basis:29px}
+ .zone .field .card .cardName{font-size:8px;min-height:17px}
+ .zone .field .cardType{font-size:6px}
+ .zone .shields{min-height:18px;margin:3px 0}
+ .zone .shield{width:15px;height:19px}
+ .middle{padding:4px 9px;min-height:0}
+ .middle .message{margin:3px 0;font-size:11px}
+ .middle .manaCards{min-height:12px}
+ .handbox{padding:5px 8px}
+ .handtitle{flex:0 0 auto;margin-bottom:3px}
+ .hand{flex:1 1 auto;min-height:0;overflow-x:auto;overflow-y:hidden;display:flex;flex-wrap:nowrap;align-items:flex-end;gap:6px;padding:4px 4px 8px;scrollbar-width:thin}
+ .hand .card{flex:0 0 clamp(72px,8vw,104px);min-width:0;min-height:clamp(104px,18dvh,145px);padding:4px}
+ .hand .cardArtwork{height:clamp(30px,6dvh,48px);flex-basis:clamp(30px,6dvh,48px)}
+ .hand .card .cardName{font-size:9px;min-height:19px}
+ .hand .cardType{font-size:7px}
+ .hand .card .power{font-size:8px}
+ .hand .cost{width:19px;height:19px;flex-basis:19px}
+ .selectedPanel{flex:0 0 auto;min-height:0;padding:3px 2px 0;font-size:9px;line-height:1.2;max-height:42px;overflow-y:auto}
+ .selectedPanel .action{padding:5px 8px;margin:2px 4px 0 0}
+ footer button{padding:8px;font-size:12px}
+}
+@media (orientation:landscape) and (max-height:520px){
+ .gameScreen{grid-template-rows:auto auto minmax(0,1fr) auto minmax(100px,auto) auto;gap:3px}
+ .gameScreen header h1{font-size:16px}
+ .gameScreen header .eyebrow{display:none}
+ .zone{padding:4px 7px}
+ .zone .field .card{flex-basis:57px;min-height:76px}
+ .zone .field .cardArtwork{height:22px;flex-basis:22px}
+ .zone .field .card .cardName{font-size:7px;min-height:14px}
+ .zone .shields{min-height:14px}
+ .zone .shield{width:12px;height:16px}
+ .handbox{max-height:25dvh;padding:3px 6px}
+ .hand .card{min-height:88px}
+ .hand .cardArtwork{height:25px;flex-basis:25px}
+ .selectedPanel{max-height:30px}
+}
