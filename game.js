@@ -13,6 +13,18 @@ function newGame(){
 function message(t){$("message").textContent=t}
 function cardMarkup(c,field=false){const abilities=[c.sTrigger?"S・トリガー":"",c.speedAttacker?"スピードアタッカー":"",c.wBreaker?"W・ブレイカー":"",c.tBreaker?"T・ブレイカー":"",c.attackGraveFirePower?"攻撃中：墓地の火文明カード1枚につき+1000":"",c.mustAttack?"可能なら毎ターン攻撃":"",c.race||""].filter(Boolean).join(" / ");return '<div class="card '+c.color+(field&&c.tapped?' tapped':'')+((selected===c.id||selectedField===c.id)?' selected':'')+'" data-id="'+c.id+'"><div class="cardTop"><span class="cardCivilization">火</span><span class="cost">'+c.cost+'</span></div><div class="cardArtwork"><span class="artGlyph">'+(c.kind==="呪文"?"✦":"🔥")+'</span><small>'+(c.race||c.kind)+'</small></div><strong class="cardName">'+c.name+'</strong><span class="cardType">'+c.kind+(c.kind==="ブロッカー"?" / ブロッカー":"")+(c.sTrigger?" / S・トリガー":"")+(c.speedAttacker?" / スピードアタッカー":"")+(c.wBreaker?" / W・ブレイカー":"")+(c.tBreaker?" / T・ブレイカー":"")+(c.mustAttack?" / 可能なら毎ターン攻撃":"")+(c.effect?" / "+c.effect:"")+(c.attackGraveFirePower?" / 墓地の火文明カード数に応じて強化":"")+(abilities&&c.kind==="呪文"?" / "+abilities:"")+'</span><span class="power">'+(c.power?c.power+" POWER":"SPELL") +'</span></div>'}
 function manaMarkup(mana){return mana.map(c=>'<i class="manaOrb '+(c.tapped?'manaTapped':'')+'" title="'+c.name+(c.tapped?'（タップ中）':'（アンタップ）')+'"></i>').join('')||'<span class="empty">まだマナはありません</span>'}
+function openZone(title,cards){
+ $("zoneModalTitle").textContent=title;
+ $("zoneModalContent").innerHTML=cards.length?cards.map(c=>cardMarkup(c,true)).join(""):'<p class="zoneEmpty">このゾーンにカードはありません。</p>';
+ $("zoneModal").hidden=false;
+}
+function showCardDetail(card){
+ if(!card)return;
+ $("zoneModalTitle").textContent=card.name;
+ const details=[card.kind,card.race||"","文明："+(card.color==="fire"?"火":card.color||"不明"),"コスト："+card.cost,card.power?"パワー："+card.power:"",card.effect||"",card.sTrigger?"S・トリガー":"",card.speedAttacker?"スピードアタッカー":"",card.wBreaker?"W・ブレイカー":"",card.tBreaker?"T・ブレイカー":"",card.mustAttack?"可能なら毎ターン攻撃":"",card.tapped?"タップ状態":"アンタップ状態"].filter(Boolean);
+ $("zoneModalContent").innerHTML='<div class="detailCard">'+cardMarkup(card,true)+'</div><div class="detailText">'+details.map(x=>'<p>'+x+'</p>').join("")+'</div>';
+ $("zoneModal").hidden=false;
+}
 function render(){
  $("turnLabel").textContent=S.winner?(S.winner==="you"?"あなたの勝利！":"CPUの勝利"):S.player==="you"?"あなたのターン":"CPUのターン";
  $("turnNumber").textContent="TURN "+S.turn;
@@ -25,7 +37,7 @@ function render(){
  $("cpuShields").innerHTML=S.cpuShields.map(()=>'<i class="shield"></i>').join("");
  $("myDeck").textContent=S.myDeck.length;$("cpuDeck").textContent=S.cpuDeck.length;
  $("myShieldsCount").textContent=S.myShields.length;$("cpuShieldsCount").textContent=S.cpuShields.length;
- $("graveCount").textContent=S.grave.length;$("handCount").textContent=S.hand.length+"枚";
+ $("graveCount").textContent=S.grave.filter(c=>c.owner!=="cpu").length;$("cpuGraveCount").textContent=S.grave.filter(c=>c.owner==="cpu").length;$("handCount").textContent=S.hand.length+"枚";
  $("manaCount").textContent=S.myMana.filter(c=>!c.tapped).length+" / "+S.myMana.length;
  $("manaCards").innerHTML=manaMarkup(S.myMana);
  $("cpuManaCount").textContent=S.cpuMana.filter(c=>!c.tapped).length+" / "+S.cpuMana.length;
@@ -408,7 +420,14 @@ $("cpuMode").onclick=()=>startGame("cpu");
 $("backToTitle").onclick=showTitle;
 $("endTurn").onclick=advancePhase;$("restart").onclick=newGame;
 $("hand").addEventListener("click",e=>{const el=e.target.closest(".card");if(!el)return;selected=el.dataset.id;selectedField=null;render()});
-$("myField").addEventListener("click",e=>{const el=e.target.closest(".card");if(!el)return;selectedField=el.dataset.id;selected=null;render()});
+$("closeZoneModal").onclick=()=>$("zoneModal").hidden=true;
+$("zoneModal").addEventListener("click",e=>{if(e.target===$("zoneModal"))$("zoneModal").hidden=true});
+$("openMyMana").onclick=()=>openZone("あなたのマナゾーン",S.myMana);
+$("openCpuMana").onclick=()=>openZone("CPUのマナゾーン",S.cpuMana);
+$("openMyGrave").onclick=()=>openZone("あなたの墓地",S.grave.filter(c=>c.owner!=="cpu"));
+$("openCpuGrave").onclick=()=>openZone("CPUの墓地",S.grave.filter(c=>c.owner==="cpu"));
+$("myField").addEventListener("click",e=>{const el=e.target.closest(".card");if(!el){openZone("あなたのバトルゾーン",S.myField);return}selectedField=el.dataset.id;selected=null;render();showCardDetail(S.myField.find(c=>c.id===selectedField))});
+$("cpuField").addEventListener("click",e=>{const el=e.target.closest(".card");if(!el){openZone("CPUのバトルゾーン",S.cpuField);return}showCardDetail(S.cpuField.find(c=>c.id===el.dataset.id))});
 function advancePhase(){
  if(S.player!=="you"||S.winner||pendingTrigger||pendingBlock||pendingSpell||pendingEntryEffect||pendingEvolution||pendingFireSpell)return;
  if(S.phase==="main"){
