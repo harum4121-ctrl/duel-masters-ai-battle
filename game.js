@@ -16,7 +16,7 @@ let S,selected=null,selectedField=null,cpuTimer=null,pendingTrigger=null,pending
 function newGame(){
  if(cpuTimer)clearTimeout(cpuTimer);
  const deck=()=>shuffle(Array.from({length:40},(_,i)=>cloneCard(templates[i%templates.length])));
- S={turn:1,player:"you",myDeck:deck(),cpuDeck:deck(),hand:[],cpuHand:[],myMana:[],cpuMana:[],myField:[],cpuField:[],myShields:[],cpuShields:[],grave:[],drawn:true,charged:false,winner:null};
+ S={turn:1,player:"you",phase:"main",mainActionStarted:false,myDeck:deck(),cpuDeck:deck(),hand:[],cpuHand:[],myMana:[],cpuMana:[],myField:[],cpuField:[],myShields:[],cpuShields:[],grave:[],drawn:true,charged:false,winner:null};
  for(let i=0;i<5;i++){S.hand.push(S.myDeck.pop());S.cpuHand.push(S.cpuDeck.pop());S.myShields.push(S.myDeck.pop());S.cpuShields.push(S.cpuDeck.pop())}
  selected=null;selectedField=null;pendingTrigger=null;pendingBlock=null;cpuFinishLog=null;message("対戦開始！先攻1ターン目はドローなし。手札からマナを1枚チャージしよう。");render()
 }
@@ -26,6 +26,8 @@ function manaMarkup(mana){return mana.map(c=>'<i class="manaOrb '+(c.tapped?'man
 function render(){
  $("turnLabel").textContent=S.winner?(S.winner==="you"?"あなたの勝利！":"CPUの勝利"):S.player==="you"?"あなたのターン":"CPUのターン";
  $("turnNumber").textContent="TURN "+S.turn;
+ $("phaseLabel").textContent=S.player==="you"?(S.phase==="main"?"メインフェイズ":"バトルフェイズ"):"CPUのターン";
+ $("endTurn").textContent=S.player==="you"&&S.phase==="main"?"バトルフェイズへ":"ターン終了";
  $("hand").innerHTML=S.hand.map(c=>cardMarkup(c)).join("")||'<span class="empty">手札がありません</span>';
  $("myField").innerHTML=S.myField.map(c=>cardMarkup(c,true)).join("")||'<span class="empty">クリーチャーはいません</span>';
  $("cpuField").innerHTML=S.cpuField.map(c=>cardMarkup(c,true)).join("")||'<span class="empty">クリーチャーはいません</span>';
@@ -52,10 +54,12 @@ function renderSelection(){
   $("useTrigger").onclick=()=>finishTrigger(true);$("keepTrigger").onclick=()=>finishTrigger(false);return
  }
  if(c){
+  if(S.phase!=="main"){p.innerHTML="<b>"+c.name+"</b><br>バトルフェイズ中は手札から召喚・マナチャージできないよ。";return}
   p.innerHTML='<b>'+c.name+'</b>　コスト '+c.cost+(c.kind==="呪文"?"　S・トリガー":"　パワー "+c.power)+'<br>'+(c.kind==="呪文"?"<span>呪文の通常使用は今後追加予定。S・トリガーで使用できるよ。</span>":'<button class="action good" id="summon">召喚する</button>')+'<button class="action" id="charge">マナに置く</button>';
   if(c.kind!=="呪文")$("summon").onclick=()=>summon(c.id);$("charge").onclick=()=>charge(c.id);return
  }
  if(a){
+  if(S.phase!=="battle"){p.innerHTML="<b>"+a.name+"</b><br>バトルフェイズに移行すると攻撃できるよ。";return}
   if(a.tapped||a.summoned){p.innerHTML='<b>'+a.name+'</b>　'+(a.tapped?"タップ中":"召喚したターンは攻撃できないよ。");return}
   const targets=S.cpuField.filter(x=>x.tapped);
   p.innerHTML='<b>'+a.name+'</b>　攻撃先を選んでね。<br><button class="action warn" id="attackPlayer">相手プレイヤーを攻撃</button>'+
@@ -89,6 +93,7 @@ function finishTrigger(use){
 }
 function charge(id){
  if(S.player!=="you"||S.winner)return;
+ if(S.phase!=="main"||S.mainActionStarted){message("メインフェイズの行動を始めた後はマナチャージできないよ。");return}
  if(S.charged){message("マナチャージは1ターンに1回までだよ。");return}
  const i=S.hand.findIndex(c=>c.id===id);if(i<0)return;
  if(S.myMana.length>=10){message("マナは最大10枚までだよ。");return}
@@ -101,11 +106,12 @@ function tapMana(mana,cost){
 }
 function summon(id){
  if(S.player!=="you"||S.winner)return;
+ if(S.phase!=="main"){message("クリーチャーを召喚できるのはメインフェイズだよ。");return}
  const i=S.hand.findIndex(c=>c.id===id);if(i<0)return;const c=S.hand[i];
  if(c.kind==="呪文"){message("呪文はクリーチャーのように召喚できないよ。");return}
  if(S.myMana.filter(m=>!m.tapped).length<c.cost){message("使えるマナが足りないよ。");return}
  if(S.myField.length>=7){message("バトルゾーンがいっぱいだよ。");return}
- tapMana(S.myMana,c.cost);S.hand.splice(i,1);c.summoned=true;c.tapped=false;S.myField.push(c);selected=null;selectedField=null;
+ tapMana(S.myMana,c.cost);S.mainActionStarted=true;S.hand.splice(i,1);c.summoned=true;c.tapped=false;S.myField.push(c);selected=null;selectedField=null;
  message(c.name+"を召喚！召喚したターンは攻撃できないよ。");render()
 }
 function removeFrom(field,card){const i=field.indexOf(card);if(i>=0)field.splice(i,1)}
@@ -116,7 +122,7 @@ function battle(attacker,defender,attackerField,defenderField){
  removeFrom(attackerField,attacker);removeFrom(defenderField,defender);S.grave.push(attacker,defender);return "相打ち！両方のクリーチャーが墓地へ。"
 }
 function attack(id,target){
- if(S.player!=="you"||S.winner||pendingTrigger||pendingBlock)return;
+ if(S.player!=="you"||S.winner||pendingTrigger||pendingBlock||S.phase!=="battle")return;
  const a=S.myField.find(c=>c.id===id);if(!a||a.tapped||a.summoned)return;
  a.tapped=true;
  const blocker=S.cpuField.find(c=>c.kind==="ブロッカー"&&!c.tapped);
@@ -141,7 +147,7 @@ function completeCpuTurn(log){
  cpuFinishLog=null;
  if(!S.winner){
   S.myMana.forEach(c=>c.tapped=false);S.myField.forEach(c=>{c.tapped=false;c.summoned=false});
-  S.player="you";S.turn++;S.drawn=true;S.charged=false;
+  S.player="you";S.phase="main";S.mainActionStarted=false;S.turn++;S.drawn=true;S.charged=false;
   if(S.myDeck.length)S.hand.push(S.myDeck.pop());
   else{S.winner="cpu";message("あなたの山札がなくなったためCPUの勝利！");render();return}
   message(log+" あなたのターン！カードを1枚自動で引いたよ。マナがアンタップしたよ。");
@@ -172,8 +178,8 @@ function resolvePlayerBlock(shouldBlock){
  completeCpuTurn(log)
 }
 function cpuTurn(){
- if(S.player!=="you"||S.winner||pendingTrigger||pendingBlock)return;
- S.player="cpu";message("CPUのターン。");render();
+ if(S.player!=="you"||S.winner||pendingTrigger||pendingBlock||S.phase!=="battle")return;
+ S.player="cpu";S.phase="main";message("CPUのターン。");render();
  cpuTimer=setTimeout(()=>{
   S.cpuMana.forEach(c=>c.tapped=false);S.cpuField.forEach(c=>{c.tapped=false;c.summoned=false});
   if(S.cpuDeck.length)S.cpuHand.push(S.cpuDeck.pop());else{S.winner="you";message("CPUの山札がなくなった！あなたの勝利！");render();return}
@@ -181,12 +187,21 @@ function cpuTurn(){
   const ready=S.cpuMana.filter(c=>!c.tapped).length;
   const affordable=S.cpuHand.filter(c=>c.cost<=ready&&c.kind!=="呪文").sort((a,b)=>b.power-a.power)[0];
   if(affordable&&S.cpuField.length<7){S.cpuHand.splice(S.cpuHand.indexOf(affordable),1);tapMana(S.cpuMana,affordable.cost);affordable.summoned=true;affordable.tapped=false;S.cpuField.push(affordable)}
+  S.phase="battle";
   const attacker=S.cpuField.find(c=>!c.summoned&&!c.tapped);
   if(attacker){attacker.tapped=true;resolveCpuAttack(attacker,"CPUはターンを進めたよ。");}
   else completeCpuTurn("CPUはターンを進めたよ。");
  },650)
 }
-$("endTurn").onclick=cpuTurn;$("restart").onclick=newGame;
+$("endTurn").onclick=advancePhase;$("restart").onclick=newGame;
 $("hand").addEventListener("click",e=>{const el=e.target.closest(".card");if(!el)return;selected=el.dataset.id;selectedField=null;render()});
 $("myField").addEventListener("click",e=>{const el=e.target.closest(".card");if(!el)return;selectedField=el.dataset.id;selected=null;render()});
+function advancePhase(){
+ if(S.player!=="you"||S.winner||pendingTrigger||pendingBlock)return;
+ if(S.phase==="main"){
+  S.phase="battle";selected=null;selectedField=null;
+  message("バトルフェイズに移行したよ。メインフェイズには戻れないよ。");render();return;
+ }
+ cpuTurn();
+}
 newGame();
