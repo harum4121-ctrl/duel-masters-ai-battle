@@ -78,7 +78,7 @@ function resolveEntryEffect(owner,card,targetId){
  const victim=targets.find(c=>c.id===targetId&&c.cost<=card.destroyCostLimit);
  if(victim){removeFrom(targets,victim);S.grave.push(victim);message(card.name+"の登場時能力で「"+victim.name+"」を破壊！")}
  else message(card.name+"の登場時能力：破壊できる相手のエレメントがなかったよ。");
- render()
+ if(pendingShieldQueue)continueShieldQueue();else if(cpuFinishLog!==null){const log=cpuFinishLog;cpuFinishLog=null;completeCpuTurn(log)}else render()
 }
 function enterBattleZone(owner,card){
  const field=owner==="you"?S.myField:S.cpuField;
