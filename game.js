@@ -21,7 +21,7 @@ function newGame(){
  selected=null;selectedField=null;pendingTrigger=null;message("対戦開始！先攻1ターン目はドローなし。手札からマナを1枚チャージしよう。");render()
 }
 function message(t){$("message").textContent=t}
-function cardMarkup(c,field=false){return '<div class="card '+c.color+(field&&c.tapped?' tapped':'')+((selected===c.id||selectedField===c.id)?' selected':'')+'" data-id="'+c.id+'"><span class="cost">'+c.cost+'</span><strong>'+c.name+'</strong><span>'+c.kind+'</span><span class="power">'+c.power+' POWER</span></div>'}
+function cardMarkup(c,field=false){return '<div class="card '+c.color+(field&&c.tapped?' tapped':'')+((selected===c.id||selectedField===c.id)?' selected':'')+'" data-id="'+c.id+'"><span class="cost">'+c.cost+'</span><strong>'+c.name+'</strong><span>'+c.kind+(c.sTrigger?' / S・トリガー':'')+'</span><span class="power">'+c.power+' POWER</span></div>'}
 function manaMarkup(mana){return mana.map(c=>'<i class="manaOrb '+(c.tapped?'manaTapped':'')+'" title="'+c.name+(c.tapped?'（タップ中）':'（アンタップ）')+'"></i>').join('')||'<span class="empty">まだマナはありません</span>'}
 function render(){
  $("turnLabel").textContent=S.winner?(S.winner==="you"?"あなたの勝利！":"CPUの勝利"):S.player==="you"?"あなたのターン":"CPUのターン";
