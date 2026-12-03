@@ -55,7 +55,7 @@ function renderSelection(){
  }
  if(pendingFireSpell){
   const own=S.myField,foe=S.cpuField;
-  if(!pendingFireSpell.attackerId){
+  if(!pendingFireSpell.boostId){
    p.innerHTML="<b>ボルシャック・ファイアー</b><br>パワーを上げる自分のクリーチャーを選んでね。"+own.map(c=>"<button class='action' data-fire-own='"+c.id+"'>"+c.name+"</button>").join("");
    p.querySelectorAll("[data-fire-own]").forEach(b=>b.onclick=()=>{pendingFireSpell.boostId=b.dataset.fireOwn;render()});
   }else{
