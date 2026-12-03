@@ -224,6 +224,18 @@ function cpuTurn(){
   else completeCpuTurn("CPUはターンを進めたよ。");
  },650)
 }
+function showTitle(){
+ if(cpuTimer)clearTimeout(cpuTimer);
+ cpuTimer=null;S=null;selected=null;selectedField=null;pendingTrigger=null;pendingBlock=null;pendingShieldQueue=null;cpuFinishLog=null;
+ $("gameScreen").hidden=true;$("titleScreen").hidden=false;
+}
+function startGame(mode){
+ if(mode!=="cpu")return;
+ $("titleScreen").hidden=true;$("gameScreen").hidden=false;
+ newGame();
+}
+$("cpuMode").onclick=()=>startGame("cpu");
+$("backToTitle").onclick=showTitle;
 $("endTurn").onclick=advancePhase;$("restart").onclick=newGame;
 $("hand").addEventListener("click",e=>{const el=e.target.closest(".card");if(!el)return;selected=el.dataset.id;selectedField=null;render()});
 $("myField").addEventListener("click",e=>{const el=e.target.closest(".card");if(!el)return;selectedField=el.dataset.id;selected=null;render()});
@@ -235,4 +247,4 @@ function advancePhase(){
  }
  cpuTurn();
 }
-newGame();
+showTitle();
