@@ -57,7 +57,7 @@ function renderSelection(){
  if(pendingEntryEffect){
   const card=pendingEntryEffect;
   const targets=S.cpuField.filter(c=>c.cost<=card.destroyCostLimit);
-  p.innerHTML="<b>"+card.name+"の登場時能力</b><br>破壊する相手のコスト4以下のエレメントを選んでね。"+targets.map(c=>"<button class=\\"action\\" data-entry-destroy=\\""+c.id+"\\">"+c.name+"（コスト"+c.cost+"）</button>").join("");
+  p.innerHTML="<b>"+card.name+"の登場時能力</b><br>破壊する相手のコスト4以下のエレメントを選んでね。"+targets.map(c=>'<button class="action" data-entry-destroy="'+c.id+'">'+c.name+"（コスト"+c.cost+"）</button>").join("");
   p.querySelectorAll("[data-entry-destroy]").forEach(b=>b.onclick=()=>resolveEntryEffect("you",card,b.dataset.entryDestroy));
   return
  }
