@@ -165,7 +165,7 @@ function attack(id,target){
   message("CPUがブロッカー「"+blocker.name+"」でブロック！"+result);selectedField=null;render();return
  }
  if(target==="player"){
-  if(S.cpuShields.length){const shield=S.cpuShields.pop();message("シールドを1枚ブレイク！"+shieldBreak("cpu",shield))}
+  if(S.cpuShields.length){const breaks=Math.min(a.wBreaker?2:1,S.cpuShields.length);startShieldBreaks("cpu",breaks,"シールドを"+breaks+"枚ブレイク！",null)}
   else{S.winner="you";message("ダイレクトアタック成功！あなたの勝利！")}
  }else{
   const d=S.cpuField.find(c=>c.id===target&&c.tapped);
