@@ -9,7 +9,7 @@ const builtins=[{id:"bolshack-dragon",name:"ボルシャック・ドラゴン",r
 const key="dm-ai-deck-data-v2";
 const read=()=>{try{return JSON.parse(localStorage.getItem(key))||{customCards:[],decks:[],selectedDeckId:"starter"}}catch(e){return {customCards:[],decks:[],selectedDeckId:"starter"}}};
 let data=read();
-const starter=()=>[];
+const starter=()=>builtins.flatMap(c=>Array(4).fill(c.id));
 if(!data.decks.length)data.decks=[{id:"starter",name:"はじめてのデッキ",cardIds:starter()}];
 if(!data.decks.some(d=>d.id===data.selectedDeckId))data.selectedDeckId=data.decks[0].id;
 const save=()=>localStorage.setItem(key,JSON.stringify(data));
