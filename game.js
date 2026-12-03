@@ -233,6 +233,13 @@ function useSpell(id){
  if(!tapMana(S.myMana,card.cost))return;
  S.mainActionStarted=true;S.hand.splice(i,1);S.grave.push(card);
  if(card.discardDraw2){pendingSpell=card;selected=null;message(card.name+"を使用！効果を選んでね。");render();return}
+ if(card.boryuAwakening){
+  const shield=S.myShields.pop();
+  if(shield){S.hand.push(shield);message(card.name+"を使用！自分のシールドを1枚手札に加えたよ（S・トリガーは使えない）。");}
+  else message(card.name+"を使用！自分のシールドはなかったよ。");
+  pendingAwakening={card,destroyed:0};selected=null;selectedField=null;render();return
+ }
+ if(card.kirimomiYamaArashi){kirimomiBoostPending=true;selected=null;message(card.name+"を使用！次に召喚するクリーチャーのコストを1少なくし、スピードアタッカーを与えるよ。");render();return}
  let result=card.name+"を使用！"+card.effect+"。";
  if(S.myDeck.length){S.hand.push(S.myDeck.pop());if(S.myDeck.length===0){S.winner="cpu";result+=" 山札が0枚になったためCPUの勝利！";}}
  else{S.winner="cpu";result+=" 山札がないためCPUの勝利！";}
