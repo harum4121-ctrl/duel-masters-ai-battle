@@ -278,13 +278,14 @@ function resolveGalawald(targetId){
  if(attacker&&defender){const before=foe.includes(defender);const result=battle(attacker,defender,own,foe);won=before&&!foe.includes(defender)&&own.includes(attacker);message(pending.card.name+"の能力："+result)}
  else message(pending.card.name+"の能力を使用しなかったよ。");
  if(won){const deck=pending.owner==="you"?S.myDeck:S.cpuDeck,hand=pending.owner==="you"?S.hand:S.cpuHand;if(deck.length)hand.push(deck.pop());else S.winner=pending.owner==="you"?"cpu":"you";message(pending.card.name+"がバトルに勝利！カードを1枚引いたよ。")}
+ if(pending.afterAttack&&pending.owner==="you"&&!S.winner){const target=pending.afterAttack.target;const a=S.myField.find(c=>c.id===pending.card.id);if(a){if(target==="player"){if(S.cpuShields.length){const breaks=Math.min(a.tBreaker?3:a.wBreaker?2:1,S.cpuShields.length);startShieldBreaks("cpu",breaks,"攻撃を続行！シールドを"+breaks+"枚ブレイク！",null)}else{S.winner="you";message("ダイレクトアタック成功！あなたの勝利！")}}else{const d=S.cpuField.find(c=>c.id===target&&c.tapped);if(d)message("攻撃を続行！"+battle(a,d,S.myField,S.cpuField));}}}
  render();
 }
 function attack(id,target){
  if(S.player!=="you"||S.winner||pendingTrigger||pendingBlock||pendingGalawald||S.phase!=="battle")return;
  const a=S.myField.find(c=>c.id===id);if(!a||a.tapped||(a.summoned&&!a.speedAttacker))return;
  if(a.galawald&&!a._galawaldAttackUsed){
-  a._galawaldAttackUsed=true;pendingGalawald={owner:"you",card:a,afterAttack:{target}};a.tapped=true;message(a.name+"の攻撃時能力！相手クリーチャーとバトルさせる？");render();return
+  a._galawaldAttackUsed=true;pendingGalawald={owner:"you",card:a,afterAttack:{target}};message(a.name+"の攻撃時能力！相手クリーチャーとバトルさせる？");render();return
  }
  a._galawaldAttackUsed=false;
  a.tapped=true;
