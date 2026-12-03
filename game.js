@@ -1,24 +1,12 @@
 const $=id=>document.getElementById(id);
-const templates=[
- {name:"紅蓮の小竜",cost:2,power:2000,color:"fire",kind:"クリーチャー"},
- {name:"火炎の戦士",cost:3,power:3000,color:"fire",kind:"クリーチャー"},
- {name:"轟きのドラゴン",cost:5,power:6000,color:"fire",kind:"クリーチャー",wBreaker:true},
- {name:"疾風の突撃兵",cost:3,power:3000,color:"fire",kind:"クリーチャー",speedAttacker:true},
- {name:"聖域の守護獣",cost:4,power:4000,color:"light",kind:"クリーチャー",sTrigger:true},
- {name:"蒼波の案内人",cost:2,power:2000,color:"water",kind:"クリーチャー"},
- {name:"森の芽吹き手",cost:2,power:1000,color:"nature",kind:"クリーチャー"},
- {name:"光盾の守り手",cost:3,power:3000,color:"light",kind:"ブロッカー"},
- {name:"宵闇の狩人",cost:4,power:4000,color:"dark",kind:"クリーチャー"},
- {name:"小さな火種",cost:1,power:1000,color:"fire",kind:"クリーチャー"},
- {name:"光の救援",cost:3,power:0,color:"light",kind:"呪文",sTrigger:true,effect:"カードを1枚引く"}
-];
+const templates=window.DMDeck.getCardPool();
 const cloneCard=t=>({...t,id:Math.random().toString(36).slice(2),tapped:false,summoned:true});
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 let S,selected=null,selectedField=null,cpuTimer=null,pendingTrigger=null,pendingBlock=null,cpuFinishLog=null,pendingShieldQueue=null;
 function newGame(){
  if(cpuTimer)clearTimeout(cpuTimer);
  const deck=()=>shuffle(Array.from({length:40},(_,i)=>cloneCard(templates[i%templates.length])));
- S={turn:1,player:"you",phase:"main",mainActionStarted:false,myDeck:deck(),cpuDeck:deck(),hand:[],cpuHand:[],myMana:[],cpuMana:[],myField:[],cpuField:[],myShields:[],cpuShields:[],grave:[],drawn:true,charged:false,winner:null};
+ S={turn:1,player:"you",phase:"main",mainActionStarted:false,myDeck:window.DMDeck.buildSelectedDeck(),cpuDeck:deck(),hand:[],cpuHand:[],myMana:[],cpuMana:[],myField:[],cpuField:[],myShields:[],cpuShields:[],grave:[],drawn:true,charged:false,winner:null};
  for(let i=0;i<5;i++){S.hand.push(S.myDeck.pop());S.cpuHand.push(S.cpuDeck.pop());S.myShields.push(S.myDeck.pop());S.cpuShields.push(S.cpuDeck.pop())}
  selected=null;selectedField=null;pendingTrigger=null;pendingBlock=null;cpuFinishLog=null;pendingShieldQueue=null;message("対戦開始！先攻1ターン目はドローなし。手札からマナを1枚チャージしよう。");render()
 }
@@ -234,6 +222,7 @@ function startGame(mode){
  $("titleScreen").hidden=true;$("gameScreen").hidden=false;
  newGame();
 }
+window.startGame=startGame;
 $("cpuMode").onclick=()=>startGame("cpu");
 $("backToTitle").onclick=showTitle;
 $("endTurn").onclick=advancePhase;$("restart").onclick=newGame;
