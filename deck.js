@@ -3,7 +3,7 @@ const builtins=[{id:"bolshack-dragon",name:"ボルシャック・ドラゴン",r
 {id:"super-ryu-king-bolshack",name:"超竜キング・ボルシャック",race:"アーマード・ドラゴン",cost:7,power:13000,color:"fire",kind:"進化クリーチャー",evolution:true,evolutionColor:"fire",gZeroBolshackDragon:true,tBreaker:true,powerAttackerPerFireGrave:1000},
 {id:"bolshack-fire",name:"ボルシャック・ファイアー",cost:7,color:"fire",kind:"呪文",sTrigger:true,attackChanceBolshack:true,powerBoostPerFireGrave:1000},
 {id:"bolshack-galawald",name:"ボルシャック・ガラワルド",race:"アーマード・ドラゴン",cost:8,power:9000,color:"fire",kind:"クリーチャー",speedAttacker:true,wBreaker:true,galawald:true},
-{id:"boryu-no-kakusei",name:"暴龍の覚醒",race:"オリジナル",cost:1,color:"fire",kind:"呪文",boryuAwakening:true},
+{id:"boryu-no-kakusei",name:"暴龍の覚醒",race:"オリジナル",cost:3,color:"fire",kind:"呪文",effect:"自分のシールドを1枚手札に加える。ただし、そのS・トリガーは使えない。その後、自分のクリーチャーを好きな数破壊してもよい。そうして3体以上破壊した場合、手札からドラゴンを持つクリーチャーをコストを支払わずに出してもよい。",boryuAwakening:true},
 {id:"kirimomi-yama-arashi",name:"キリモミ・ヤマアラシ",cost:1,color:"fire",kind:"呪文",kirimomiYamaArashi:true}];
 const key="dm-ai-deck-data-v2";
 const read=()=>{try{return JSON.parse(localStorage.getItem(key))||{customCards:[],decks:[],selectedDeckId:"starter"}}catch(e){return {customCards:[],decks:[],selectedDeckId:"starter"}}};
