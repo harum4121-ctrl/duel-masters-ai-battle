@@ -50,8 +50,8 @@ function renderSelection(){
   $("useTrigger").onclick=()=>finishTrigger(true);$("keepTrigger").onclick=()=>finishTrigger(false);return
  }
  if(c){
-  p.innerHTML='<b>'+c.name+'</b>　コスト '+c.cost+'　パワー '+c.power+'<br><button class="action good" id="summon">召喚する</button><button class="action" id="charge">マナに置く</button>';
-  $("summon").onclick=()=>summon(c.id);$("charge").onclick=()=>charge(c.id);return
+  p.innerHTML='<b>'+c.name+'</b>　コスト '+c.cost+(c.kind==="呪文"?"　S・トリガー":"　パワー "+c.power)+'<br>'+(c.kind==="呪文"?"<span>呪文の通常使用は今後追加予定。S・トリガーで使用できるよ。</span>":'<button class="action good" id="summon">召喚する</button>')+'<button class="action" id="charge">マナに置く</button>';
+  if(c.kind!=="呪文")$("summon").onclick=()=>summon(c.id);$("charge").onclick=()=>charge(c.id);return
  }
  if(a){
   if(a.tapped||a.summoned){p.innerHTML='<b>'+a.name+'</b>　'+(a.tapped?"タップ中":"召喚したターンは攻撃できないよ。");return}
@@ -105,6 +105,7 @@ function tapMana(mana,cost){
 function summon(id){
  if(S.player!=="you"||S.winner)return;
  const i=S.hand.findIndex(c=>c.id===id);if(i<0)return;const c=S.hand[i];
+ if(c.kind==="呪文"){message("呪文はクリーチャーのように召喚できないよ。");return}
  if(S.myMana.filter(m=>!m.tapped).length<c.cost){message("使えるマナが足りないよ。");return}
  if(S.myField.length>=7){message("バトルゾーンがいっぱいだよ。");return}
  tapMana(S.myMana,c.cost);S.hand.splice(i,1);c.summoned=true;c.tapped=false;S.myField.push(c);selected=null;selectedField=null;
