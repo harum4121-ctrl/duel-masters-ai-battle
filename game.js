@@ -38,8 +38,6 @@ function render(){
  $("manaCards").innerHTML=manaMarkup(S.myMana);
  $("cpuManaCount").textContent=S.cpuMana.filter(c=>!c.tapped).length+" / "+S.cpuMana.length;
  $("cpuManaCards").innerHTML=manaMarkup(S.cpuMana);
- $("draw").disabled=true;
- $("draw").textContent="ドローは自動で行われます";
  $("endTurn").disabled=S.player!=="you"||!!S.winner;
  renderSelection()
 }
@@ -89,7 +87,6 @@ function finishTrigger(use){
  else{S.hand.push(card);message("S・トリガーを使わず、"+card.name+"を手札に加えたよ。")}
  if(cpuFinishLog!==null){const log=cpuFinishLog;cpuFinishLog=null;completeCpuTurn(log)}else render()
 }
-function draw(){ message("ドローはターン開始時に自動で行われるよ。") }
 function charge(id){
  if(S.player!=="you"||S.winner)return;
  if(S.charged){message("マナチャージは1ターンに1回までだよ。");return}
@@ -123,7 +120,8 @@ function attack(id,target){
  const a=S.myField.find(c=>c.id===id);if(!a||a.tapped||a.summoned)return;
  a.tapped=true;
  const blocker=S.cpuField.find(c=>c.kind==="ブロッカー"&&!c.tapped);
- if(blocker && (blocker.power>=a.power || S.cpuShields.length===0)){
+ const cpuShouldBlock=blocker && (blocker.power>=a.power && (S.cpuShields.length<=2 || blocker.power>a.power));
+ if(cpuShouldBlock){
   blocker.tapped=true;
   const result=battle(a,blocker,S.myField,S.cpuField);
   message("CPUがブロッカー「"+blocker.name+"」でブロック！"+result);selectedField=null;render();return
