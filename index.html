@@ -16,10 +16,30 @@
       <button class="modeButton" id="cpuMode"><strong>CPU対戦</strong><span>コンピューターと対戦する</span></button>
       <button class="modeButton futureMode" disabled><strong>2人対戦</strong><span>準備中・同じ端末で対戦</span></button>
       <button class="modeButton futureMode" disabled><strong>オンライン対戦</strong><span>準備中・通信対戦</span></button>
-      <button class="modeButton futureMode" disabled><strong>デッキ編集</strong><span>準備中・自分のデッキを作成</span></button>
+      <button class="modeButton" id="openDeckSelect"><strong>デッキ選択</strong><span>使用するデッキを選ぶ</span></button>
+      <button class="modeButton" id="openDeckEditor"><strong>デッキ編集</strong><span>カードを集めて40枚のデッキを作る</span></button>
       <button class="modeButton futureMode" disabled><strong>設定</strong><span>準備中</span></button>
     </div>
     <p class="titleFootnote">開発中のゲームです。モードは今後追加されます。</p>
+  </section>
+  <section id="deckSelectScreen" class="deckScreen" hidden>
+    <div class="deckScreenHeader"><h2>デッキ選択</h2><button id="deckSelectBack" class="subtle">タイトルへ戻る</button></div>
+    <p class="deckHelp">CPU対戦で使用するデッキを選んでね。</p>
+    <div id="deckList" class="deckList"></div>
+    <div class="deckActions"><button id="addDeck" class="secondary">＋ 新しいデッキを作成</button><button id="editDeckFromSelect" class="secondary">選択中のデッキを編集</button><button id="startSelectedDeck" class="primary">このデッキでCPU対戦</button></div>
+    <p class="deckHelp">選択中：<b id="selectedDeckName"></b></p>
+  </section>
+  <section id="deckEditorScreen" class="deckScreen" hidden>
+    <div class="deckScreenHeader"><h2>デッキ編集</h2><button id="deckEditorBack" class="subtle">デッキ選択へ</button></div>
+    <h3 id="deckEditorName"></h3><div class="deckCountLine"><b id="deckTotal">0 / 40枚</b><span id="deckValidation"></span></div>
+    <p class="deckHelp">カードは同じ種類を最大4枚まで。文明は自由に組み合わせられるよ。</p>
+    <div id="deckCards" class="deckCards"></div>
+    <details class="customCardForm"><summary>オリジナルカードを追加する</summary>
+      <label>カード名<input id="newCardName" maxlength="24" placeholder="カード名"></label>
+      <div class="formGrid"><label>コスト<input id="newCardCost" type="number" min="0" max="10" value="2"></label><label>パワー<input id="newCardPower" type="number" min="0" max="99999" value="2000"></label></div>
+      <div class="formGrid"><label>文明<select id="newCardColor"><option value="fire">火</option><option value="water">水</option><option value="nature">自然</option><option value="light">光</option><option value="dark">闇</option></select></label><label>種類<select id="newCardKind"><option>クリーチャー</option><option>ブロッカー</option><option>呪文</option></select></label></div>
+      <button id="addCustomCard" class="secondary">カード一覧に追加</button>
+    </details>
   </section>
   <div id="gameScreen" class="gameScreen" hidden>
   <header><div><p class="eyebrow">CARD BATTLE PROTOTYPE</p><h1>DUEL MASTERS <span>AI BATTLE</span></h1></div><div class="headerActions"><button id="backToTitle" class="subtle">タイトルへ</button><button id="restart" class="subtle">やり直す</button></div></header>
@@ -53,6 +73,6 @@
   <p class="note">開発中の試作品です。カード効果やルールは段階的に追加します。</p>
 </div>
 </main>
-<script src="game.js?v=20261203-8"></script>
+<script src="deck.js?v=20261203-1"></script>\n<script src="game.js?v=20261203-9"></script>
 </body>
 </html>
