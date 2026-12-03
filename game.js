@@ -199,7 +199,7 @@ function summon(id){
  if(c.evolution&&!evolutionTargets.length){message("進化元にできる自分の火のドラゴンがいないよ。");return}
  if(S.myMana.filter(m=>!m.tapped).length<cost){message("使えるマナが足りないよ。（必要マナ："+cost+"）");return}
  if(S.myField.length>=7){message("バトルゾーンがいっぱいだよ。");return}
- if(cost)tapMana(S.myMana,cost);S.mainActionStarted=true;S.hand.splice(i,1);selected=null;selectedField=null;if(kirimomiBoostPending){c.speedAttacker=true;c.summoned=false;kirimomiBoostPending=false}if(c.evolution){pendingEvolution=c;message((freeEvolution?"G・ゼロ！":"")+"進化元にする火のドラゴンを選んでね。");render();return}const waiting=enterBattleZone("you",c);if(!waiting){message(c.name+"を召喚！"+(c.speedAttacker?"スピードアタッカーなので召喚したターンに攻撃できるよ。":"召喚したターンは攻撃できないよ。"));render()}
+ if(cost)tapMana(S.myMana,cost);S.mainActionStarted=true;S.hand.splice(i,1);selected=null;selectedField=null;if(kirimomiBoostPending){if(!c.speedAttacker){c.speedAttacker=true;c.kirimomiTempSpeed=true}c.summoned=false;kirimomiBoostPending=false}if(c.evolution){pendingEvolution=c;message((freeEvolution?"G・ゼロ！":"")+"進化元にする火のドラゴンを選んでね。");render();return}const waiting=enterBattleZone("you",c);if(!waiting){message(c.name+"を召喚！"+(c.speedAttacker?"スピードアタッカーなので召喚したターンに攻撃できるよ。":"召喚したターンは攻撃できないよ。"));render()}
 }
 function finishAwakening(){
  const q=pendingAwakening;if(!q)return;
@@ -328,7 +328,7 @@ function completeCpuTurn(log){
  if(pendingTrigger){cpuFinishLog=log;render();return}
  cpuFinishLog=null;
  if(!S.winner){
-  S.myMana.forEach(c=>c.tapped=false);S.myField.forEach(c=>{c.tapped=false;c.summoned=false;c._galawaldAttackUsed=false});
+  S.myMana.forEach(c=>c.tapped=false);S.myField.forEach(c=>{c.tapped=false;c.summoned=false;c._galawaldAttackUsed=false;if(c.kirimomiTempSpeed){c.speedAttacker=false;c.kirimomiTempSpeed=false}});
   S.player="you";S.phase="main";S.mainActionStarted=false;S.turn++;S.drawn=true;S.charged=false;
   if(S.myDeck.length)S.hand.push(S.myDeck.pop());
   else{S.winner="cpu";message("あなたの山札がなくなったためCPUの勝利！");render();return}
