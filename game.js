@@ -2,13 +2,13 @@ const $=id=>document.getElementById(id);
 const templates=window.DMDeck.getCardPool();
 const cloneCard=t=>({...t,id:Math.random().toString(36).slice(2),tapped:false,summoned:true});
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-let S,selected=null,selectedField=null,cpuTimer=null,pendingTrigger=null,pendingBlock=null,cpuFinishLog=null,pendingShieldQueue=null,pendingSpell=null,pendingEntryEffect=null,pendingEvolution=null,pendingFireSpell=null;
+let S,selected=null,selectedField=null,cpuTimer=null,pendingTrigger=null,pendingBlock=null,cpuFinishLog=null,pendingShieldQueue=null,pendingSpell=null,pendingEntryEffect=null,pendingEvolution=null,pendingFireSpell=null,pendingGalawald=null;
 function newGame(){
  if(cpuTimer)clearTimeout(cpuTimer);
  const deck=()=>shuffle(Array.from({length:40},(_,i)=>cloneCard(templates[i%templates.length])));
  S={turn:1,player:"you",phase:"main",mainActionStarted:false,myDeck:window.DMDeck.buildSelectedDeck().map(c=>({...c,owner:"you"})),cpuDeck:deck().map(c=>({...c,owner:"cpu"})),hand:[],cpuHand:[],myMana:[],cpuMana:[],myField:[],cpuField:[],myShields:[],cpuShields:[],grave:[],drawn:true,charged:false,winner:null};
  for(let i=0;i<5;i++){S.hand.push(S.myDeck.pop());S.cpuHand.push(S.cpuDeck.pop());S.myShields.push(S.myDeck.pop());S.cpuShields.push(S.cpuDeck.pop())}
- selected=null;selectedField=null;pendingTrigger=null;pendingBlock=null;cpuFinishLog=null;pendingShieldQueue=null;pendingSpell=null;pendingEntryEffect=null;pendingEvolution=null;pendingFireSpell=null;message("対戦開始！先攻1ターン目はドローなし。手札からマナを1枚チャージしよう。");render()
+ selected=null;selectedField=null;pendingTrigger=null;pendingBlock=null;cpuFinishLog=null;pendingShieldQueue=null;pendingSpell=null;pendingEntryEffect=null;pendingEvolution=null;pendingFireSpell=null;pendingGalawald=null;message("対戦開始！先攻1ターン目はドローなし。手札からマナを1枚チャージしよう。");render()
 }
 function message(t){$("message").textContent=t}
 function cardMarkup(c,field=false){const abilities=[c.sTrigger?"S・トリガー":"",c.speedAttacker?"スピードアタッカー":"",c.wBreaker?"W・ブレイカー":"",c.tBreaker?"T・ブレイカー":"",c.attackGraveFirePower?"攻撃中：墓地の火文明カード1枚につき+1000":"",c.mustAttack?"可能なら毎ターン攻撃":"",c.race||""].filter(Boolean).join(" / ");return '<div class="card '+c.color+(field&&c.tapped?' tapped':'')+((selected===c.id||selectedField===c.id)?' selected':'')+'" data-id="'+c.id+'"><span class="cost">'+c.cost+'</span><strong>'+c.name+'</strong><span>'+c.kind+(abilities?" / "+abilities:"")+(c.kind==="ブロッカー"?" / ブロッカー":"")+'</span><span class="power">'+c.power+' POWER</span></div>'}
@@ -52,6 +52,12 @@ function renderSelection(){
   p.innerHTML="<b>"+card.name+"の登場時能力</b><br>破壊する相手のコスト4以下のエレメントを選んでね。"+targets.map(c=>"<button class=\\"action\\" data-entry-destroy=\\""+c.id+"\\">"+c.name+"（コスト"+c.cost+"）</button>").join("");
   p.querySelectorAll("[data-entry-destroy]").forEach(b=>b.onclick=()=>resolveEntryEffect("you",card,b.dataset.entryDestroy));
   return
+ }
+ if(pendingGalawald){
+  const foe=pendingGalawald.owner==="you"?S.cpuField:S.myField;
+  p.innerHTML="<b>"+pendingGalawald.card.name+"の能力</b><br>バトルさせる相手クリーチャーを選んでね。"+foe.map(c=>"<button class='action' data-galawald='"+c.id+"'>"+c.name+"</button>").join("")+"<button class='action' id='galawaldSkip'>使わない</button>";
+  p.querySelectorAll("[data-galawald]").forEach(b=>b.onclick=()=>resolveGalawald(b.dataset.galawald));
+  $("galawaldSkip").onclick=()=>resolveGalawald(null);return
  }
  if(pendingFireSpell){
   const own=S.myField,foe=S.cpuField;
@@ -102,6 +108,7 @@ function enterBattleZone(owner,card){
  const field=owner==="you"?S.myField:S.cpuField;
  if(field.length>=7)return false;
  card.tapped=false;card.summoned=!card.speedAttacker;field.push(card);
+ if(card.galawald){pendingGalawald={owner,card,afterAttack:null};message(card.name+"の登場時能力！相手クリーチャーとバトルさせる？");render();return true}
  if(card.destroyCostLimit!==undefined){
   const targets=(owner==="you"?S.cpuField:S.myField).filter(c=>c.cost<=card.destroyCostLimit);
   if(targets.length){
@@ -215,6 +222,10 @@ function useSpell(id){
 }
 function removeFrom(field,card){const i=field.indexOf(card);if(i>=0)field.splice(i,1)}
 function effectiveSummonCost(card,owner){
+ if(card.galawald){
+  const creatures=S.myField.length+S.cpuField.length;
+  return Math.max(0,card.cost-creatures);
+ }
  if(!card.race||!card.race.includes("ドラゴン"))return card.cost;
  const field=owner==="you"?S.myField:S.cpuField;
  const reduction=field.filter(c=>c.dragonCostReduction).reduce((sum,c)=>sum+c.dragonCostReduction,0);
@@ -257,9 +268,25 @@ function startShieldBreaks(defender,count,log,done){
  pendingShieldQueue={defender,ownerShield,remaining:count,log,done};
  continueShieldQueue()
 }
+function resolveGalawald(targetId){
+ if(!pendingGalawald)return;
+ const pending=pendingGalawald;pendingGalawald=null;
+ const own=pending.owner==="you"?S.myField:S.cpuField,foe=pending.owner==="you"?S.cpuField:S.myField;
+ const attacker=own.find(c=>c.id===pending.card.id);
+ const defender=foe.find(c=>c.id===targetId);
+ let won=false;
+ if(attacker&&defender){const before=foe.includes(defender);const result=battle(attacker,defender,own,foe);won=before&&!foe.includes(defender)&&own.includes(attacker);message(pending.card.name+"の能力："+result)}
+ else message(pending.card.name+"の能力を使用しなかったよ。");
+ if(won){const deck=pending.owner==="you"?S.myDeck:S.cpuDeck,hand=pending.owner==="you"?S.hand:S.cpuHand;if(deck.length)hand.push(deck.pop());else S.winner=pending.owner==="you"?"cpu":"you";message(pending.card.name+"がバトルに勝利！カードを1枚引いたよ。")}
+ render();
+}
 function attack(id,target){
- if(S.player!=="you"||S.winner||pendingTrigger||pendingBlock||S.phase!=="battle")return;
+ if(S.player!=="you"||S.winner||pendingTrigger||pendingBlock||pendingGalawald||S.phase!=="battle")return;
  const a=S.myField.find(c=>c.id===id);if(!a||a.tapped||(a.summoned&&!a.speedAttacker))return;
+ if(a.galawald&&!a._galawaldAttackUsed){
+  a._galawaldAttackUsed=true;pendingGalawald={owner:"you",card:a,afterAttack:{target}};a.tapped=true;message(a.name+"の攻撃時能力！相手クリーチャーとバトルさせる？");render();return
+ }
+ a._galawaldAttackUsed=false;
  a.tapped=true;
  const blocker=S.cpuField.find(c=>c.kind==="ブロッカー"&&!c.tapped);
  const attackPower=effectivePower(a);const cpuShouldBlock=blocker && (blocker.power>=attackPower && (S.cpuShields.length<=2 || blocker.power>attackPower));
@@ -282,7 +309,7 @@ function completeCpuTurn(log){
  if(pendingTrigger){cpuFinishLog=log;render();return}
  cpuFinishLog=null;
  if(!S.winner){
-  S.myMana.forEach(c=>c.tapped=false);S.myField.forEach(c=>{c.tapped=false;c.summoned=false});
+  S.myMana.forEach(c=>c.tapped=false);S.myField.forEach(c=>{c.tapped=false;c.summoned=false;c._galawaldAttackUsed=false});
   S.player="you";S.phase="main";S.mainActionStarted=false;S.turn++;S.drawn=true;S.charged=false;
   if(S.myDeck.length)S.hand.push(S.myDeck.pop());
   else{S.winner="cpu";message("あなたの山札がなくなったためCPUの勝利！");render();return}
@@ -316,7 +343,7 @@ function cpuTurn(){
  if(S.player!=="you"||S.winner||pendingTrigger||pendingBlock||S.phase!=="battle")return;
  S.player="cpu";S.phase="main";message("CPUのターン。");render();
  cpuTimer=setTimeout(()=>{
-  S.cpuMana.forEach(c=>c.tapped=false);S.cpuField.forEach(c=>{c.tapped=false;c.summoned=false});
+  S.cpuMana.forEach(c=>c.tapped=false);S.cpuField.forEach(c=>{c.tapped=false;c.summoned=false;c._galawaldAttackUsed=false});
   if(S.cpuDeck.length)S.cpuHand.push(S.cpuDeck.pop());else{S.winner="you";message("CPUの山札がなくなった！あなたの勝利！");render();return}
   if(S.cpuMana.length<10&&S.cpuHand.length){const m=S.cpuHand.pop();m.tapped=false;S.cpuMana.push(m)}
   const ready=S.cpuMana.filter(c=>!c.tapped).length;
@@ -330,7 +357,7 @@ function cpuTurn(){
 }
 function showTitle(){
  if(cpuTimer)clearTimeout(cpuTimer);
- cpuTimer=null;S=null;selected=null;selectedField=null;pendingTrigger=null;pendingBlock=null;pendingShieldQueue=null;pendingSpell=null;pendingEntryEffect=null;pendingEvolution=null;pendingFireSpell=null;cpuFinishLog=null;
+ cpuTimer=null;S=null;selected=null;selectedField=null;pendingTrigger=null;pendingBlock=null;pendingShieldQueue=null;pendingSpell=null;pendingEntryEffect=null;pendingEvolution=null;pendingFireSpell=null;pendingGalawald=null;cpuFinishLog=null;
  $("gameScreen").hidden=true;$("titleScreen").hidden=false;
 }
 function startGame(mode){
