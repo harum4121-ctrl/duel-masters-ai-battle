@@ -34,12 +34,6 @@
     <h3 id="deckEditorName"></h3><div class="deckCountLine"><b id="deckTotal">0 / 40枚</b><span id="deckValidation"></span></div>
     <p class="deckHelp">カードは同じ種類を最大4枚まで。文明は自由に組み合わせられるよ。</p>
     <div id="deckCards" class="deckCards"></div>
-    <details class="customCardForm"><summary>オリジナルカードを追加する</summary>
-      <label>カード名<input id="newCardName" maxlength="24" placeholder="カード名"></label>
-      <div class="formGrid"><label>コスト<input id="newCardCost" type="number" min="0" max="10" value="2"></label><label>パワー<input id="newCardPower" type="number" min="0" max="99999" value="2000"></label></div>
-      <div class="formGrid"><label>文明<select id="newCardColor"><option value="fire">火</option><option value="water">水</option><option value="nature">自然</option><option value="light">光</option><option value="dark">闇</option></select></label><label>種類<select id="newCardKind"><option>クリーチャー</option><option>ブロッカー</option><option>呪文</option></select></label></div>
-      <button id="addCustomCard" class="secondary">カード一覧に追加</button>
-    </details>
   </section>
   <div id="gameScreen" class="gameScreen" hidden>
   <header><div><p class="eyebrow">CARD BATTLE PROTOTYPE</p><h1>DUEL MASTERS <span>AI BATTLE</span></h1></div><div class="headerActions"><button id="backToTitle" class="subtle">タイトルへ</button><button id="restart" class="subtle">やり直す</button></div></header>
