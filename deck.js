@@ -11,6 +11,7 @@ const read=()=>{try{return JSON.parse(localStorage.getItem(key))||{customCards:[
 let data=read();
 const starter=()=>builtins.flatMap(c=>Array(4).fill(c.id));
 if(!data.decks.length)data.decks=[{id:"starter",name:"はじめてのデッキ",cardIds:starter()}];
+if(data.decks.some(d=>d.id==="starter"&&d.cardIds.length===0))data.decks.find(d=>d.id==="starter").cardIds=starter();
 if(!data.decks.some(d=>d.id===data.selectedDeckId))data.selectedDeckId=data.decks[0].id;
 const save=()=>localStorage.setItem(key,JSON.stringify(data));
 const pool=()=>[...builtins,...data.customCards];
