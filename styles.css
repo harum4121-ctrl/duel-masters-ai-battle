@@ -633,3 +633,50 @@ footer{background:transparent}
 @media (orientation:landscape){
  #gameScreen.gameScreen{height:auto;min-height:100dvh;overflow:visible}
 }
+
+
+/* Unified card face based on the supplied black/red/white template */
+.card,.card.water,.card.nature,.card.light,.card.dark{position:relative;display:flex;flex-direction:column;justify-content:flex-start;gap:3px;flex:0 0 116px;width:116px;min-height:164px;height:164px;padding:5px 6px 6px;overflow:hidden;background:#050505;color:#111;border:2px solid #bdbdbd;border-radius:9px;box-shadow:0 2px 6px #0008}
+.cardHeader{height:30px;min-height:30px;display:flex;align-items:center;gap:4px;padding:2px 4px 2px 25px;background:#fff;border-radius:4px;position:relative}
+.cardHeader .cost{position:absolute;left:-1px;top:50%;transform:translateY(-50%);width:29px;height:29px;border-radius:50%;display:grid;place-items:center;background:#ed5144;color:#050505;font-size:15px;font-weight:500;border:0}
+.card .cardName{display:block;min-width:0;color:#111;font-size:10px;line-height:1.1;text-shadow:none;overflow-wrap:anywhere;min-height:0}
+.cardRace{height:16px;min-height:16px;margin-left:12px;padding:1px 3px;text-align:center;background:#ed5144;color:#111;border-radius:2px;font-size:8px;font-weight:800;overflow:hidden}
+.cardArtwork{flex:1 1 auto;min-height:25px;height:auto;margin:0 2px;border:0;border-radius:0;background:#050505;box-shadow:none;display:flex;align-items:center;justify-content:center}
+.cardArtwork .artGlyph{font-size:20px;color:#fff}
+.cardInfo{position:relative;display:flex;flex-direction:column;min-height:58px;height:58px;padding:12px 5px 15px;background:#fff;border-radius:9px 9px 7px 7px;color:#111}
+.cardType{position:absolute;left:-1px;top:-9px;max-width:75%;padding:3px 8px;background:#ed5144;color:#111;border-radius:4px;font-size:8px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cardRules{font-size:7px;line-height:1.25;overflow:hidden;color:#111}
+.cardRules>div{margin-bottom:2px}
+.card .power{position:absolute;left:5px;bottom:2px;border:0;padding:0;color:#ed5144;font-size:12px;line-height:1;font-weight:900}
+.cardCivilization{position:absolute;left:50%;bottom:-1px;transform:translateX(-50%);width:25px;height:25px;border-radius:50%;display:grid;place-items:center;background:#ed5144;color:#111;font-size:11px;font-weight:900}
+.card.water .cardHeader .cost,.card.water .cardRace,.card.water .cardType,.card.water .cardCivilization{background:#4ba9e8}
+.card.nature .cardHeader .cost,.card.nature .cardRace,.card.nature .cardType,.card.nature .cardCivilization{background:#62bd67}
+.card.light .cardHeader .cost,.card.light .cardRace,.card.light .cardType,.card.light .cardCivilization{background:#e8cf55}
+.card.dark .cardHeader .cost,.card.dark .cardRace,.card.dark .cardType,.card.dark .cardCivilization{background:#a77bd2}
+.hand .card{flex:0 0 116px;width:116px;min-height:164px;height:164px;padding:5px 6px 6px}
+.field .card{flex:0 0 94px;width:94px;min-height:132px;height:132px;padding:4px}
+.field .cardHeader{height:25px;min-height:25px;padding-left:21px}
+.field .cardHeader .cost{width:24px;height:24px;font-size:12px}
+.field .card .cardName{font-size:8px}
+.field .cardRace{height:13px;min-height:13px;font-size:6px}
+.field .cardInfo{height:47px;min-height:47px;padding:10px 3px 12px}
+.field .cardType{font-size:6px;top:-7px;padding:2px 5px}
+.field .cardRules{font-size:5px}
+.field .card .power{font-size:9px}
+.field .cardCivilization{width:20px;height:20px;font-size:9px}
+#gameScreen .hand .card.selected{transform:translateY(-5px)}
+#gameScreen .field .card.tapped{transform:rotate(8deg);filter:brightness(.75)}
+@media (orientation:portrait){
+ #gameScreen .hand .card{flex-basis:105px;width:105px;min-height:150px;height:150px}
+ #gameScreen>.zone.cpu #cpuField .card,#gameScreen>.zone.player #myField .card{flex:0 0 48px;width:100%;min-height:48px;height:48px;padding:2px;gap:1px}
+ #gameScreen>.zone.cpu #cpuField .cardHeader,#gameScreen>.zone.player #myField .cardHeader{height:14px;min-height:14px;padding-left:14px}
+ #gameScreen>.zone.cpu #cpuField .cardHeader .cost,#gameScreen>.zone.player #myField .cardHeader .cost{width:14px;height:14px;font-size:8px}
+ #gameScreen>.zone.cpu #cpuField .card .cardName,#gameScreen>.zone.player #myField .card .cardName{font-size:6px}
+ #gameScreen>.zone.cpu #cpuField .cardRace,#gameScreen>.zone.player #myField .cardRace{height:8px;min-height:8px;font-size:5px;margin-left:4px}
+ #gameScreen>.zone.cpu #cpuField .cardArtwork,#gameScreen>.zone.player #myField .cardArtwork{display:none}
+ #gameScreen>.zone.cpu #cpuField .cardInfo,#gameScreen>.zone.player #myField .cardInfo{height:18px;min-height:18px;padding:5px 2px 2px}
+ #gameScreen>.zone.cpu #cpuField .cardType,#gameScreen>.zone.player #myField .cardType{top:-4px;font-size:4px;padding:1px 2px}
+ #gameScreen>.zone.cpu #cpuField .cardRules,#gameScreen>.zone.player #myField .cardRules{display:none}
+ #gameScreen>.zone.cpu #cpuField .card .power,#gameScreen>.zone.player #myField .card .power{font-size:6px;bottom:1px}
+ #gameScreen>.zone.cpu #cpuField .cardCivilization,#gameScreen>.zone.player #myField .cardCivilization{width:12px;height:12px;font-size:6px}
+}
