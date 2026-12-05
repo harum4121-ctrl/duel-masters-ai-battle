@@ -710,3 +710,28 @@ footer{background:transparent}
  #gameScreen>.zone.player .resource{grid-column:2;grid-row:2;display:flex}
  #gameScreen>.zone.player .playerline{grid-column:2;grid-row:3;display:flex;flex-direction:row;justify-content:space-between}
 }
+
+
+/* Enlarged full-card inspection modal */
+#gameScreen .zoneDialog{width:min(94vw,520px);max-height:92dvh;padding:12px;background:#111;border:2px solid #ed5144}
+#gameScreen .zoneDialogHead{background:#111;top:-12px}
+#gameScreen .zoneDialogHead h2{color:#fff;font-size:17px}
+#gameScreen .zoneModalContent{justify-content:center;align-items:center;gap:12px}
+#gameScreen .zoneModalContent>.detailCard{flex:0 1 auto;width:min(68vw,270px)}
+#gameScreen .zoneModalContent .detailCard>.card{width:100%;height:auto;aspect-ratio:0.62;min-height:0;padding:3.2%;gap:1.2%;border-width:3px;border-radius:13px}
+#gameScreen .zoneModalContent .detailCard .cardHeader{height:10%;min-height:10%;padding-left:23%;border-radius:6px}
+#gameScreen .zoneModalContent .detailCard .cardHeader .cost{width:27%;height:115%;font-size:clamp(20px,7vw,34px)}
+#gameScreen .zoneModalContent .detailCard .cardName{font-size:clamp(13px,4.1vw,19px);line-height:1.15}
+#gameScreen .zoneModalContent .detailCard .cardRace{height:7%;min-height:7%;margin-left:12%;font-size:clamp(10px,3vw,14px);padding:1px 4px}
+#gameScreen .zoneModalContent .detailCard .cardArtwork{flex:1 1 auto;min-height:20%;font-size:40px}
+#gameScreen .zoneModalContent .detailCard .cardInfo{height:35%;min-height:35%;padding:8% 4% 11%;border-radius:12px}
+#gameScreen .zoneModalContent .detailCard .cardType{top:-8%;font-size:clamp(11px,3.2vw,15px);padding:4px 10px}
+#gameScreen .zoneModalContent .detailCard .cardRules{font-size:clamp(10px,3vw,14px);line-height:1.35;overflow:auto}
+#gameScreen .zoneModalContent .detailCard .cardRules>div{margin-bottom:5px}
+#gameScreen .zoneModalContent .detailCard .power{font-size:clamp(17px,5.5vw,25px);left:4%;bottom:2%}
+#gameScreen .zoneModalContent .detailCard .cardCivilization{width:23%;height:23%;font-size:clamp(15px,4.8vw,23px);bottom:-1%}
+#gameScreen .zoneModalContent .detailText{display:none}
+#gameScreen .zoneModalContent:has(.detailCard){min-height:0}
+@media (orientation:landscape){
+ #gameScreen .zoneModalContent>.detailCard{width:min(48vw,270px)}
+}
