@@ -735,3 +735,9 @@ footer{background:transparent}
 @media (orientation:landscape){
  #gameScreen .zoneModalContent>.detailCard{width:min(48vw,270px)}
 }
+
+/* Keep complete card rules readable in the enlarged card view */
+#gameScreen .zoneModalContent .detailCard .cardInfo{overflow:visible}
+#gameScreen .zoneModalContent .detailCard .cardRules{overflow-y:auto;overflow-x:hidden;white-space:normal;overflow-wrap:anywhere}
+#gameScreen .zoneModalContent .detailCard .cardRules>div{margin-bottom:7px}
+#gameScreen .zoneModalContent .detailCard .cardInfo{padding-bottom:12%}
