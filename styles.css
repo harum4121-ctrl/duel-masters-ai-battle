@@ -680,3 +680,33 @@ footer{background:transparent}
  #gameScreen>.zone.cpu #cpuField .card .power,#gameScreen>.zone.player #myField .card .power{font-size:6px;bottom:1px}
  #gameScreen>.zone.cpu #cpuField .cardCivilization,#gameScreen>.zone.player #myField .cardCivilization{width:12px;height:12px;font-size:6px}
 }
+
+
+/* Board zone alignment: CPU mana left / field center; player mana below field */
+@media (orientation:portrait){
+ #gameScreen>.zone.cpu{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 58px;grid-template-rows:27px minmax(0,1fr)}
+ #gameScreen>.zone.cpu .playerline{grid-column:1/3;grid-row:1}
+ #gameScreen>.zone.cpu .cpuManaZone{grid-column:1;grid-row:2}
+ #gameScreen>.zone.cpu #cpuField{grid-column:2;grid-row:2}
+ #gameScreen>.zone.cpu #cpuShields{grid-column:3;grid-row:1/3}
+ #gameScreen>.zone.player{grid-template-columns:58px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto}
+ #gameScreen>.zone.player #myShields{grid-column:1;grid-row:1/4}
+ #gameScreen>.zone.player #myField{grid-column:2;grid-row:1;min-height:74px}
+ #gameScreen>.zone.player .resource{grid-column:2;grid-row:2;display:flex;min-width:0;min-height:32px}
+ #gameScreen>.zone.player #openMyMana{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 8px}
+ #gameScreen>.zone.player .playerline{grid-column:2;grid-row:3;display:flex;flex-direction:row;align-items:center;justify-content:space-between;min-width:0;gap:4px}
+ #gameScreen>.zone.player .playerline>div{display:flex;align-items:center;gap:5px;min-width:0}
+ #gameScreen>.zone.player .counts{font-size:8px;white-space:nowrap}
+}
+@media (orientation:landscape){
+ #gameScreen>.zone.cpu{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 58px}
+ #gameScreen>.zone.cpu .playerline{grid-column:1/3;grid-row:1}
+ #gameScreen>.zone.cpu .cpuManaZone{grid-column:1;grid-row:2}
+ #gameScreen>.zone.cpu #cpuField{grid-column:2;grid-row:2}
+ #gameScreen>.zone.cpu #cpuShields{grid-column:3;grid-row:1/3}
+ #gameScreen>.zone.player{grid-template-columns:58px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto}
+ #gameScreen>.zone.player #myShields{grid-column:1;grid-row:1/4}
+ #gameScreen>.zone.player #myField{grid-column:2;grid-row:1}
+ #gameScreen>.zone.player .resource{grid-column:2;grid-row:2;display:flex}
+ #gameScreen>.zone.player .playerline{grid-column:2;grid-row:3;display:flex;flex-direction:row;justify-content:space-between}
+}
