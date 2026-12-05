@@ -11,12 +11,34 @@ function newGame(){
  selected=null;selectedField=null;pendingTrigger=null;pendingBlock=null;cpuFinishLog=null;pendingShieldQueue=null;pendingSpell=null;pendingEntryEffect=null;pendingEvolution=null;pendingFireSpell=null;pendingGalawald=null;pendingAwakening=null;kirimomiBoostPending=false;message("対戦開始！先攻1ターン目はドローなし。手札からマナを1枚チャージしよう。");render()
 }
 function message(t){$("message").textContent=t}
+function cardAbilities(c){
+ const out=[];
+ if(c.evolution)out.push("進化：自分の火のドラゴン1体の上に重ねて置く。");
+ if(c.gZeroBolshackDragon)out.push("G・ゼロ：自分のバトルゾーンに「ボルシャック・ドラゴン」があれば、コストを支払わずに召喚してもよい。");
+ if(c.sTrigger)out.push("S・トリガー：シールドから手札に加える時、コストを支払わずに使ってもよい。");
+ if(c.speedAttacker)out.push("スピードアタッカー：召喚したターンに攻撃できる。");
+ if(c.wBreaker)out.push("W・ブレイカー：シールドを2枚ブレイクする。");
+ if(c.tBreaker)out.push("T・ブレイカー：シールドを3枚ブレイクする。");
+ if(c.mustAttack)out.push("可能なら毎ターン攻撃する。");
+ if(c.dragonCostReduction)out.push("自分のドラゴンの召喚コストを"+c.dragonCostReduction+"少なくする（コストは1より少なくならない）。");
+ if(c.attackGraveFirePower)out.push("攻撃中、このクリーチャーのパワーは自分の墓地にある火のカード1枚につき+"+c.attackGraveFirePower+"される。");
+ if(c.powerAttackerPerFireGrave)out.push("攻撃中、このクリーチャーのパワーは自分の墓地にある火のカード1枚につき+"+c.powerAttackerPerFireGrave+"される。");
+ if(c.powerBoostPerFireGrave)out.push("自分の墓地にある火のカード1枚につき、選んだ自分のクリーチャーのパワーを+"+c.powerBoostPerFireGrave+"する。その後、相手のクリーチャー1体とバトルさせる。");
+ if(c.attackChanceBolshack)out.push("アタック・チャンス：ボルシャックが攻撃する時、この呪文をコストを支払わずに唱えてもよい。");
+ if(c.destroyCostLimit)out.push("登場時：相手のコスト"+c.destroyCostLimit+"以下のクリーチャー1体を破壊する。");
+ if(c.galawald)out.push("このクリーチャーを召喚するコストは、両方のプレイヤーのバトルゾーンにあるクリーチャー1体につき1少なくなる（最低1）。登場時または攻撃する時、相手のクリーチャー1体を選び、このクリーチャーとバトルさせてもよい。バトルに勝った時、カードを1枚引いてもよい。");
+ if(c.discardDraw2)out.push("次のうち1つを選ぶ。・自分の手札を1枚捨て、カードを2枚引く。・相手のパワー2000以下のクリーチャー1体を破壊する。");
+ if(c.destroyPowerLimit)out.push("相手のパワー"+c.destroyPowerLimit+"以下のクリーチャー1体を破壊する。");
+ if(c.boryuAwakening)out.push("自分のシールドを1枚手札に加える（その「S・トリガー」は使えない）。その後、自分のクリーチャーを好きな数破壊してもよい。3体以上破壊した場合、手札からドラゴンを持つクリーチャー1体をコストを支払わずに出してもよい。");
+ if(c.kirimomiYamaArashi)out.push("このターン、次に召喚する自分のクリーチャーのコストを1少なくし、スピードアタッカーを与える（コストは1より少なくならない）。");
+ if(c.effect)out.push(c.effect);
+ return out;
+}
 function cardMarkup(c,field=false){
  const civilization={fire:"火",water:"水",nature:"自然",light:"光",dark:"闇"}[c.color]||"？";
  const kind=c.kind==="進化クリーチャー"?"進化クリーチャー":c.kind==="呪文"?"呪文":"クリーチャー";
- const keywords=[c.sTrigger?"S・トリガー":"",c.speedAttacker?"スピードアタッカー":"",c.wBreaker?"W・ブレイカー":"",c.tBreaker?"T・ブレイカー":"",c.mustAttack?"可能なら毎ターン攻撃":"",c.blocker?"ブロッカー":""].filter(Boolean);
- const rules=[...keywords,...(c.effect?[c.effect]:[]),...(c.attackGraveFirePower?["攻撃中、自分の墓地にある火のカード1枚につき+1000される。"]:[])];
- const power=c.power?(c.attackGraveFirePower?c.power+"＋":String(c.power)):"";
+ const rules=cardAbilities(c);
+ const power=c.power?(c.attackGraveFirePower||c.powerAttackerPerFireGrave?c.power+"＋":String(c.power)):"";
  return '<div class="card '+(c.color||"")+(field&&c.tapped?" tapped":"")+((selected===c.id||selectedField===c.id)?" selected":"") +'" data-id="'+c.id+'">'+
  '<div class="cardHeader"><span class="cost">'+c.cost+'</span><strong class="cardName">'+c.name+'</strong></div>'+
  '<div class="cardRace">'+(c.race||"") +'</div><div class="cardArtwork"><span class="artGlyph">'+(c.kind==="呪文"?"✦":"") +'</span></div>'+
@@ -32,7 +54,7 @@ function openZone(title,cards){
 function showCardDetail(card){
  if(!card)return;
  $("zoneModalTitle").textContent=card.name;
- const details=[card.kind,card.race||"","文明："+(card.color==="fire"?"火":card.color||"不明"),"コスト："+card.cost,card.power?"パワー："+card.power:"",card.effect||"",card.sTrigger?"S・トリガー":"",card.speedAttacker?"スピードアタッカー":"",card.wBreaker?"W・ブレイカー":"",card.tBreaker?"T・ブレイカー":"",card.mustAttack?"可能なら毎ターン攻撃":"",card.tapped?"タップ状態":"アンタップ状態"].filter(Boolean);
+ const details=[card.kind,card.race||"","文明："+(card.color==="fire"?"火":card.color||"不明"),"コスト："+card.cost,card.power?"パワー："+card.power:"",...cardAbilities(card),card.tapped?"タップ状態":"アンタップ状態"].filter(Boolean);
  $("zoneModalContent").innerHTML='<div class="detailCard">'+cardMarkup(card,true)+'</div><div class="detailText">'+details.map(x=>'<p>'+x+'</p>').join("")+'</div>';
  $("zoneModal").hidden=false;
 }
