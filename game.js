@@ -11,7 +11,18 @@ function newGame(){
  selected=null;selectedField=null;pendingTrigger=null;pendingBlock=null;cpuFinishLog=null;pendingShieldQueue=null;pendingSpell=null;pendingEntryEffect=null;pendingEvolution=null;pendingFireSpell=null;pendingGalawald=null;pendingAwakening=null;kirimomiBoostPending=false;message("対戦開始！先攻1ターン目はドローなし。手札からマナを1枚チャージしよう。");render()
 }
 function message(t){$("message").textContent=t}
-function cardMarkup(c,field=false){const abilities=[c.sTrigger?"S・トリガー":"",c.speedAttacker?"スピードアタッカー":"",c.wBreaker?"W・ブレイカー":"",c.tBreaker?"T・ブレイカー":"",c.attackGraveFirePower?"攻撃中：墓地の火文明カード1枚につき+1000":"",c.mustAttack?"可能なら毎ターン攻撃":"",c.race||""].filter(Boolean).join(" / ");return '<div class="card '+c.color+(field&&c.tapped?' tapped':'')+((selected===c.id||selectedField===c.id)?' selected':'')+'" data-id="'+c.id+'"><div class="cardTop"><span class="cardCivilization">火</span><span class="cost">'+c.cost+'</span></div><div class="cardArtwork"><span class="artGlyph">'+(c.kind==="呪文"?"✦":"🔥")+'</span><small>'+(c.race||c.kind)+'</small></div><strong class="cardName">'+c.name+'</strong><span class="cardType">'+c.kind+(c.kind==="ブロッカー"?" / ブロッカー":"")+(c.sTrigger?" / S・トリガー":"")+(c.speedAttacker?" / スピードアタッカー":"")+(c.wBreaker?" / W・ブレイカー":"")+(c.tBreaker?" / T・ブレイカー":"")+(c.mustAttack?" / 可能なら毎ターン攻撃":"")+(c.effect?" / "+c.effect:"")+(c.attackGraveFirePower?" / 墓地の火文明カード数に応じて強化":"")+(abilities&&c.kind==="呪文"?" / "+abilities:"")+'</span><span class="power">'+(c.power?c.power+" POWER":"SPELL") +'</span></div>'}
+function cardMarkup(c,field=false){
+ const civilization={fire:"火",water:"水",nature:"自然",light:"光",dark:"闇"}[c.color]||"？";
+ const kind=c.kind==="進化クリーチャー"?"進化クリーチャー":c.kind==="呪文"?"呪文":"クリーチャー";
+ const keywords=[c.sTrigger?"S・トリガー":"",c.speedAttacker?"スピードアタッカー":"",c.wBreaker?"W・ブレイカー":"",c.tBreaker?"T・ブレイカー":"",c.mustAttack?"可能なら毎ターン攻撃":"",c.blocker?"ブロッカー":""].filter(Boolean);
+ const rules=[...keywords,...(c.effect?[c.effect]:[]),...(c.attackGraveFirePower?["攻撃中、自分の墓地にある火のカード1枚につき+1000される。"]:[])];
+ const power=c.power?(c.attackGraveFirePower?c.power+"＋":String(c.power)):"";
+ return '<div class="card '+(c.color||"")+(field&&c.tapped?" tapped":"")+((selected===c.id||selectedField===c.id)?" selected":"") +'" data-id="'+c.id+'">'+
+ '<div class="cardHeader"><span class="cost">'+c.cost+'</span><strong class="cardName">'+c.name+'</strong></div>'+
+ '<div class="cardRace">'+(c.race||"") +'</div><div class="cardArtwork"><span class="artGlyph">'+(c.kind==="呪文"?"✦":"") +'</span></div>'+
+ '<div class="cardInfo"><span class="cardType">'+kind+'</span><div class="cardRules">'+(rules.length?rules.map(x=>'<div>■'+x+'</div>').join(""):"") +'</div>'+
+ (c.power?'<strong class="power">'+power+'</strong>':"") +'<span class="cardCivilization">'+civilization+'</span></div></div>';
+}
 function manaMarkup(mana){return mana.map(c=>'<i class="manaOrb '+(c.tapped?'manaTapped':'')+'" title="'+c.name+(c.tapped?'（タップ中）':'（アンタップ）')+'"></i>').join('')||'<span class="empty">まだマナはありません</span>'}
 function openZone(title,cards){
  $("zoneModalTitle").textContent=title;
