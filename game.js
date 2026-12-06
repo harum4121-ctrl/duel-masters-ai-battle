@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id);
 const templates=window.DMDeck.getCardPool();
 const cloneCard=t=>({...t,id:Math.random().toString(36).slice(2),tapped:false,summoned:true});
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-let S,selected=null,selectedField=null,cpuTimer=null,pendingTrigger=null,pendingBlock=null,cpuFinishLog=null,pendingShieldQueue=null,pendingSpell=null,pendingEntryEffect=null,pendingEvolution=null,pendingFireSpell=null,pendingGalawald=null,pendingAwakening=null,kirimomiBoostPending=false;
+let S,selected=null,selectedField=null,lastFieldTapId=null,lastFieldTapAt=0,cpuTimer=null,pendingTrigger=null,pendingBlock=null,cpuFinishLog=null,pendingShieldQueue=null,pendingSpell=null,pendingEntryEffect=null,pendingEvolution=null,pendingFireSpell=null,pendingGalawald=null,pendingAwakening=null,kirimomiBoostPending=false;
 function newGame(){
  if(cpuTimer)clearTimeout(cpuTimer);
  const deck=()=>shuffle(Array.from({length:40},(_,i)=>cloneCard(templates[i%templates.length])));
@@ -469,8 +469,16 @@ $("openMyMana").onclick=()=>openZone("あなたのマナゾーン",S.myMana);
 $("openCpuMana").onclick=()=>openZone("CPUのマナゾーン",S.cpuMana);
 $("openMyGrave").onclick=()=>openZone("あなたの墓地",S.grave.filter(c=>c.owner!=="cpu"));
 $("openCpuGrave").onclick=()=>openZone("CPUの墓地",S.grave.filter(c=>c.owner==="cpu"));
-$("myField").addEventListener("click",e=>{const el=e.target.closest(".card");if(!el){openZone("あなたのバトルゾーン",S.myField);return}selectedField=el.dataset.id;selected=null;render();showCardDetail(S.myField.find(c=>c.id===selectedField))});
-$("cpuField").addEventListener("click",e=>{const el=e.target.closest(".card");if(!el){openZone("CPUのバトルゾーン",S.cpuField);return}showCardDetail(S.cpuField.find(c=>c.id===el.dataset.id))});
+function handleFieldCardTap(id,cards,isPlayer){
+ const now=Date.now();
+ const isDouble=lastFieldTapId===id&&now-lastFieldTapAt<420;
+ lastFieldTapId=isDouble?null:id;lastFieldTapAt=isDouble?0:now;
+ const card=cards.find(c=>c.id===id);if(!card)return;
+ if(isDouble){showCardDetail(card);return}
+ if(isPlayer){selectedField=id;selected=null;render()}
+}
+$("myField").addEventListener("click",e=>{const el=e.target.closest(".battleCard");if(!el){if(!e.target.closest(".card"))openZone("あなたのバトルゾーン",S.myField);return}handleFieldCardTap(el.dataset.id,S.myField,true)});
+$("cpuField").addEventListener("click",e=>{const el=e.target.closest(".battleCard");if(!el){if(!e.target.closest(".card"))openZone("CPUのバトルゾーン",S.cpuField);return}handleFieldCardTap(el.dataset.id,S.cpuField,false)});
 function advancePhase(){
  if(S.player!=="you"||S.winner||pendingTrigger||pendingBlock||pendingSpell||pendingEntryEffect||pendingEvolution||pendingFireSpell)return;
  if(S.phase==="main"){
