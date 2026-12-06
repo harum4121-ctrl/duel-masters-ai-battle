@@ -60,6 +60,16 @@ function openZone(title,cards){
  $("zoneModalContent").innerHTML=cards.length?cards.map(c=>cardMarkup(c,true)).join(""):'<p class="zoneEmpty">このゾーンにカードはありません。</p>';
  $("zoneModal").hidden=false;
 }
+
+function showCardDetail(card){
+ if(!card)return;
+ const civilization={fire:"火",water:"水",nature:"自然",light:"光",dark:"闇"}[card.color]||"不明";
+ const details=[card.kind,card.race||"","文明："+civilization,"コスト："+card.cost,card.power?"パワー："+card.power:"",...cardAbilities(card),card.tapped?"タップ状態":"アンタップ状態"].filter(Boolean);
+ $("zoneModalTitle").textContent=card.name;
+ $("zoneModalContent").innerHTML='<div class="detailCard">'+cardMarkup(card,false)+'</div><div class="detailText">'+details.map(x=>'<p>'+x+'</p>').join("")+'</div>';
+ $("zoneModal").hidden=false;
+}
+
 function render(){
  $("turnLabel").textContent=S.winner?(S.winner==="you"?"あなたの勝利！":"CPUの勝利"):S.player==="you"?"あなたのターン":"CPUのターン";
  $("turnNumber").textContent="TURN "+S.turn;
@@ -454,7 +464,33 @@ window.startGame=startGame;
 $("cpuMode").onclick=()=>startGame("cpu");
 $("backToTitle").onclick=showTitle;
 $("endTurn").onclick=advancePhase;$("restart").onclick=newGame;
-$("hand").addEventListener("click",e=>{const el=e.target.closest(".card");if(!el)return;selected=el.dataset.id;selectedField=null;render()});
+$("hand").addEventListener("click",e=>{if(Date.now()<suppressCardClickUntil)return;const el=e.target.closest(".card");if(!el)return;selected=el.dataset.id;selectedField=null;render()});
+
+let longPressTimer=null,longPressTarget=null,longPressStartX=0,longPressStartY=0,suppressCardClickUntil=0;
+function bindCardLongPress(container,getCards){
+ container.addEventListener("pointerdown",e=>{
+  const el=e.target.closest(".card");if(!el)return;
+  clearTimeout(longPressTimer);longPressTarget=el;
+  longPressStartX=e.clientX;longPressStartY=e.clientY;
+  const id=el.dataset.id;
+  longPressTimer=setTimeout(()=>{
+   const card=getCards().find(c=>c.id===id);
+   if(card){suppressCardClickUntil=Date.now()+900;showCardDetail(card)}
+  },550);
+ });
+ const cancel=()=>{clearTimeout(longPressTimer);longPressTimer=null;longPressTarget=null};
+ container.addEventListener("pointermove",e=>{
+  if(!longPressTarget)return;
+  if(Math.abs(e.clientX-longPressStartX)>12||Math.abs(e.clientY-longPressStartY)>12)cancel();
+ });
+ container.addEventListener("pointerup",cancel);
+ container.addEventListener("pointercancel",cancel);
+ container.addEventListener("contextmenu",e=>{if(e.target.closest(".card"))e.preventDefault()});
+}
+bindCardLongPress($("hand"),()=>S.hand);
+bindCardLongPress($("myField"),()=>S.myField);
+bindCardLongPress($("cpuField"),()=>S.cpuField);
+
 $("closeZoneModal").onclick=()=>$("zoneModal").hidden=true;
 $("zoneModal").addEventListener("click",e=>{if(e.target===$("zoneModal"))$("zoneModal").hidden=true});
 
@@ -462,8 +498,8 @@ $("openMyMana").onclick=()=>openZone("あなたのマナゾーン",S.myMana);
 $("openCpuMana").onclick=()=>openZone("CPUのマナゾーン",S.cpuMana);
 $("openMyGrave").onclick=()=>openZone("あなたの墓地",S.grave.filter(c=>c.owner!=="cpu"));
 $("openCpuGrave").onclick=()=>openZone("CPUの墓地",S.grave.filter(c=>c.owner==="cpu"));
-$("myField").addEventListener("click",e=>{const el=e.target.closest(".battleCard");if(!el){if(!e.target.closest(".card"))openZone("あなたのバトルゾーン",S.myField);return}handleFieldCardTap(el.dataset.id,S.myField,true)});
-$("cpuField").addEventListener("click",e=>{const el=e.target.closest(".battleCard");if(!el){if(!e.target.closest(".card"))openZone("CPUのバトルゾーン",S.cpuField);return}handleFieldCardTap(el.dataset.id,S.cpuField,false)});
+$("myField").addEventListener("click",e=>{if(Date.now()<suppressCardClickUntil)return;const el=e.target.closest(".battleCard");if(!el){if(!e.target.closest(".card"))openZone("あなたのバトルゾーン",S.myField);return}handleFieldCardTap(el.dataset.id,S.myField,true)});
+$("cpuField").addEventListener("click",e=>{if(Date.now()<suppressCardClickUntil)return;const el=e.target.closest(".battleCard");if(!el){if(!e.target.closest(".card"))openZone("CPUのバトルゾーン",S.cpuField);return}handleFieldCardTap(el.dataset.id,S.cpuField,false)});
 function advancePhase(){
  if(S.player!=="you"||S.winner||pendingTrigger||pendingBlock||pendingSpell||pendingEntryEffect||pendingEvolution||pendingFireSpell)return;
  if(S.phase==="main"){
