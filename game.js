@@ -60,13 +60,6 @@ function openZone(title,cards){
  $("zoneModalContent").innerHTML=cards.length?cards.map(c=>cardMarkup(c,true)).join(""):'<p class="zoneEmpty">このゾーンにカードはありません。</p>';
  $("zoneModal").hidden=false;
 }
-function showCardDetail(card){
- if(!card)return;
- $("zoneModalTitle").textContent=card.name;
- const details=[card.kind,card.race||"","文明："+(card.color==="fire"?"火":card.color||"不明"),"コスト："+card.cost,card.power?"パワー："+card.power:"",...cardAbilities(card),card.tapped?"タップ状態":"アンタップ状態"].filter(Boolean);
- $("zoneModalContent").innerHTML='<div class="detailCard">'+cardMarkup(card,true)+'</div><div class="detailText">'+details.map(x=>'<p>'+x+'</p>').join("")+'</div>';
- $("zoneModal").hidden=false;
-}
 function render(){
  $("turnLabel").textContent=S.winner?(S.winner==="you"?"あなたの勝利！":"CPUの勝利"):S.player==="you"?"あなたのターン":"CPUのターン";
  $("turnNumber").textContent="TURN "+S.turn;
@@ -461,10 +454,10 @@ window.startGame=startGame;
 $("cpuMode").onclick=()=>startGame("cpu");
 $("backToTitle").onclick=showTitle;
 $("endTurn").onclick=advancePhase;$("restart").onclick=newGame;
-$("hand").addEventListener("click",e=>{const el=e.target.closest(".card");if(!el)return;selected=el.dataset.id;selectedField=null;render();showCardDetail(S.hand.find(c=>c.id===selected))});
+$("hand").addEventListener("click",e=>{const el=e.target.closest(".card");if(!el)return;selected=el.dataset.id;selectedField=null;render()});
 $("closeZoneModal").onclick=()=>$("zoneModal").hidden=true;
 $("zoneModal").addEventListener("click",e=>{if(e.target===$("zoneModal"))$("zoneModal").hidden=true});
-$("zoneModalContent").addEventListener("click",e=>{const el=e.target.closest(".card");if(!el||el.closest(".detailCard"))return;const id=el.dataset.id;const card=[...S.hand,...S.myField,...S.cpuField,...S.myMana,...S.cpuMana,...S.myShields,...S.cpuShields,...S.grave].find(c=>c.id===id);if(card)showCardDetail(card)});
+
 $("openMyMana").onclick=()=>openZone("あなたのマナゾーン",S.myMana);
 $("openCpuMana").onclick=()=>openZone("CPUのマナゾーン",S.cpuMana);
 $("openMyGrave").onclick=()=>openZone("あなたの墓地",S.grave.filter(c=>c.owner!=="cpu"));
