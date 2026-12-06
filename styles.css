@@ -777,3 +777,18 @@ footer{background:transparent}
  #gameScreen .field .battlePower{font-size:12px}
  #gameScreen .field .battleState{font-size:6px}
 }
+
+
+/* 横並びのバトルゾーンと、ダブルタップで詳細表示 */
+#gameScreen>.zone.cpu #cpuField,
+#gameScreen>.zone.player #myField{
+ display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;justify-content:flex-start;
+ gap:6px;overflow-x:auto;overflow-y:hidden;
+}
+#gameScreen>.zone .field .battleCard{
+ flex:0 0 72px;width:72px;min-width:72px;height:70px;min-height:70px;
+}
+#gameScreen>.zone .field .battleCard .cardName{font-size:8px}
+#gameScreen>.zone .field .battleCard .battlePower{font-size:12px}
+#gameScreen>.zone .field .battleCard .battleState{font-size:6px}
+#gameScreen>.zone .field .battleCard.tapped{transform:rotate(7deg);transform-origin:center}
