@@ -470,15 +470,16 @@ $("openCpuMana").onclick=()=>openZone("CPUのマナゾーン",S.cpuMana);
 $("openMyGrave").onclick=()=>openZone("あなたの墓地",S.grave.filter(c=>c.owner!=="cpu"));
 $("openCpuGrave").onclick=()=>openZone("CPUの墓地",S.grave.filter(c=>c.owner==="cpu"));
 function handleFieldCardTap(id,cards,isPlayer){
- const now=Date.now();
- const isDouble=lastFieldTapId===id&&now-lastFieldTapAt<850;
- lastFieldTapId=isDouble?null:id;lastFieldTapAt=isDouble?0:now;
  const card=cards.find(c=>c.id===id);if(!card)return;
- if(isDouble){showCardDetail(card);return}
  if(isPlayer){selectedField=id;selected=null;render()}
+}
+function handleFieldCardDoubleTap(id,cards){
+ const card=cards.find(c=>c.id===id);if(card)showCardDetail(card);
 }
 $("myField").addEventListener("click",e=>{const el=e.target.closest(".battleCard");if(!el){if(!e.target.closest(".card"))openZone("あなたのバトルゾーン",S.myField);return}handleFieldCardTap(el.dataset.id,S.myField,true)});
 $("cpuField").addEventListener("click",e=>{const el=e.target.closest(".battleCard");if(!el){if(!e.target.closest(".card"))openZone("CPUのバトルゾーン",S.cpuField);return}handleFieldCardTap(el.dataset.id,S.cpuField,false)});
+$("myField").addEventListener("dblclick",e=>{const el=e.target.closest(".battleCard");if(!el)return;e.preventDefault();handleFieldCardDoubleTap(el.dataset.id,S.myField)});
+$("cpuField").addEventListener("dblclick",e=>{const el=e.target.closest(".battleCard");if(!el)return;e.preventDefault();handleFieldCardDoubleTap(el.dataset.id,S.cpuField)});
 function advancePhase(){
  if(S.player!=="you"||S.winner||pendingTrigger||pendingBlock||pendingSpell||pendingEntryEffect||pendingEvolution||pendingFireSpell)return;
  if(S.phase==="main"){
