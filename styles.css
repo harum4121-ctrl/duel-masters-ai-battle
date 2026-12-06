@@ -764,3 +764,5 @@ footer{background:transparent}
 #gameScreen>.zone .field .battleCard.tapped{transform:rotate(7deg);transform-origin:center}
 
 #gameScreen .field .battleCard{touch-action:manipulation;-webkit-user-select:none;user-select:none}
+
+/* Card detail modal intentionally disabled; keep zone lists only. */
