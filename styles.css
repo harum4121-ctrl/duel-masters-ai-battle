@@ -792,3 +792,5 @@ footer{background:transparent}
 #gameScreen>.zone .field .battleCard .battlePower{font-size:12px}
 #gameScreen>.zone .field .battleCard .battleState{font-size:6px}
 #gameScreen>.zone .field .battleCard.tapped{transform:rotate(7deg);transform-origin:center}
+
+#gameScreen .field .battleCard{touch-action:manipulation;-webkit-user-select:none;user-select:none}
