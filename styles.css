@@ -741,3 +741,39 @@ footer{background:transparent}
 #gameScreen .zoneModalContent .detailCard .cardRules{overflow-y:auto;overflow-x:hidden;white-space:normal;overflow-wrap:anywhere}
 #gameScreen .zoneModalContent .detailCard .cardRules>div{margin-bottom:7px}
 #gameScreen .zoneModalContent .detailCard .cardInfo{padding-bottom:12%}
+
+
+/* バトルゾーン専用：パワーと行動状態を優先する簡略カード（B案） */
+#gameScreen .field .battleCard{
+ flex:0 0 82px;width:82px;min-width:82px;height:76px;min-height:76px;
+ display:flex;flex-direction:column;justify-content:space-between;gap:3px;
+ padding:5px 5px 4px;background:#f2ead7;color:#17140f;
+ border:2px solid #17140f;border-radius:7px;box-shadow:0 2px 5px #0007;
+ overflow:hidden;position:relative;
+}
+#gameScreen .field .battleCard:before{content:"";position:absolute;inset:2px;border:1px solid #b5a27d;border-radius:4px;pointer-events:none}
+#gameScreen .field .battleCardHead{display:flex;align-items:center;gap:4px;min-width:0}
+#gameScreen .field .battleCard .cost{position:static;flex:0 0 21px;width:21px;height:21px;border-radius:50%;display:grid;place-items:center;background:#ed5144;color:#111;font-size:12px;font-weight:900;border:1px solid #111}
+#gameScreen .field .battleCard.water .cost{background:#4ba9e8}
+#gameScreen .field .battleCard.nature .cost{background:#62bd67}
+#gameScreen .field .battleCard.light .cost{background:#e8cf55}
+#gameScreen .field .battleCard.dark .cost{background:#a77bd2}
+#gameScreen .field .battleCard .cardName{font-size:9px;line-height:1.1;color:#17140f;overflow-wrap:anywhere;min-width:0}
+#gameScreen .field .battleCardRace{font-size:7px;line-height:1.1;color:#62543c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:2px}
+#gameScreen .field .battleCardFoot{display:flex;align-items:flex-end;justify-content:space-between;gap:2px;border-top:1px solid #b5a27d;padding-top:3px}
+#gameScreen .field .battlePower{font-size:13px;line-height:1;font-weight:950;color:#17140f;letter-spacing:-.4px}
+#gameScreen .field .spellPower{font-size:9px}
+#gameScreen .field .battleState{font-size:6px;line-height:1.1;font-weight:900;color:#24583c;white-space:nowrap}
+#gameScreen .field .battleCivilization{position:absolute;right:4px;top:27px;font-size:7px;font-weight:900;color:#9c392b}
+#gameScreen .field .battleCard.tapped{transform:rotate(7deg);filter:brightness(.76);border-color:#d5a24c}
+#gameScreen .field .battleCard.tapped .battleState{color:#a12f25}
+#gameScreen .field .battleCard.selected{outline:3px solid #e5a62f;box-shadow:0 0 0 2px #fff3d2,0 3px 9px #0008;transform:translateY(-3px)}
+@media(max-width:600px){
+ #gameScreen .field{min-height:83px;gap:5px}
+ #gameScreen .field .battleCard{flex-basis:72px;width:72px;min-width:72px;height:70px;min-height:70px;padding:4px}
+ #gameScreen .field .battleCard .cost{flex-basis:19px;width:19px;height:19px;font-size:11px}
+ #gameScreen .field .battleCard .cardName{font-size:8px}
+ #gameScreen .field .battleCardRace{font-size:6px}
+ #gameScreen .field .battlePower{font-size:12px}
+ #gameScreen .field .battleState{font-size:6px}
+}
