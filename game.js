@@ -471,7 +471,7 @@ $("openMyGrave").onclick=()=>openZone("あなたの墓地",S.grave.filter(c=>c.o
 $("openCpuGrave").onclick=()=>openZone("CPUの墓地",S.grave.filter(c=>c.owner==="cpu"));
 function handleFieldCardTap(id,cards,isPlayer){
  const now=Date.now();
- const isDouble=lastFieldTapId===id&&now-lastFieldTapAt<420;
+ const isDouble=lastFieldTapId===id&&now-lastFieldTapAt<850;
  lastFieldTapId=isDouble?null:id;lastFieldTapAt=isDouble?0:now;
  const card=cards.find(c=>c.id===id);if(!card)return;
  if(isDouble){showCardDetail(card);return}
