@@ -39,7 +39,16 @@ function cardMarkup(c,field=false){
  const kind=c.kind==="進化クリーチャー"?"進化クリーチャー":c.kind==="呪文"?"呪文":"クリーチャー";
  const rules=cardAbilities(c);
  const power=c.power?(c.attackGraveFirePower||c.powerAttackerPerFireGrave?c.power+"＋":String(c.power)):"";
- return '<div class="card '+(c.color||"")+(field&&c.tapped?" tapped":"")+((selected===c.id||selectedField===c.id)?" selected":"") +'" data-id="'+c.id+'">'+
+ const classes='card '+(c.color||"")+(field&&c.tapped?" tapped":"")+((selected===c.id||selectedField===c.id)?" selected":"");
+ if(field){
+  return '<div class="'+classes+' battleCard" data-id="'+c.id+'">'+
+   '<div class="battleCardHead"><span class="cost">'+c.cost+'</span><strong class="cardName">'+c.name+'</strong></div>'+
+   '<div class="battleCardRace">'+(c.race||kind)+'</div>'+
+   '<div class="battleCardFoot">'+(c.power?'<strong class="battlePower">'+power+'</strong>':'<strong class="battlePower spellPower">呪文</strong>')+
+   '<span class="battleState">'+(c.tapped?"タップ中":"行動可")+'</span></div>'+
+   '<span class="battleCivilization">'+civilization+'</span></div>';
+ }
+ return '<div class="'+classes+'" data-id="'+c.id+'">'+
  '<div class="cardHeader"><span class="cost">'+c.cost+'</span><strong class="cardName">'+c.name+'</strong></div>'+
  '<div class="cardRace">'+(c.race||"") +'</div><div class="cardArtwork"><span class="artGlyph">'+(c.kind==="呪文"?"✦":"") +'</span></div>'+
  '<div class="cardInfo"><span class="cardType">'+kind+'</span><div class="cardRules">'+(rules.length?rules.map(x=>'<div>■'+x+'</div>').join(""):"") +'</div>'+
