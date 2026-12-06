@@ -469,17 +469,26 @@ $("openMyMana").onclick=()=>openZone("あなたのマナゾーン",S.myMana);
 $("openCpuMana").onclick=()=>openZone("CPUのマナゾーン",S.cpuMana);
 $("openMyGrave").onclick=()=>openZone("あなたの墓地",S.grave.filter(c=>c.owner!=="cpu"));
 $("openCpuGrave").onclick=()=>openZone("CPUの墓地",S.grave.filter(c=>c.owner==="cpu"));
+let fieldTouchTap={id:null,time:0};
 function handleFieldCardTap(id,cards,isPlayer){
  const card=cards.find(c=>c.id===id);if(!card)return;
  if(isPlayer){selectedField=id;selected=null;render()}
 }
-function handleFieldCardDoubleTap(id,cards){
- const card=cards.find(c=>c.id===id);if(card)showCardDetail(card);
+function handleFieldTouchEnd(e,cards){
+ const el=e.target.closest(".battleCard");if(!el)return;
+ const id=el.dataset.id,now=Date.now();
+ if(fieldTouchTap.id===id&&now-fieldTouchTap.time<500){
+  fieldTouchTap={id:null,time:0};
+  e.preventDefault();
+  const card=cards.find(c=>c.id===id);if(card)showCardDetail(card);
+ }else{
+  fieldTouchTap={id,time:now};
+ }
 }
 $("myField").addEventListener("click",e=>{const el=e.target.closest(".battleCard");if(!el){if(!e.target.closest(".card"))openZone("あなたのバトルゾーン",S.myField);return}handleFieldCardTap(el.dataset.id,S.myField,true)});
 $("cpuField").addEventListener("click",e=>{const el=e.target.closest(".battleCard");if(!el){if(!e.target.closest(".card"))openZone("CPUのバトルゾーン",S.cpuField);return}handleFieldCardTap(el.dataset.id,S.cpuField,false)});
-$("myField").addEventListener("dblclick",e=>{const el=e.target.closest(".battleCard");if(!el)return;e.preventDefault();handleFieldCardDoubleTap(el.dataset.id,S.myField)});
-$("cpuField").addEventListener("dblclick",e=>{const el=e.target.closest(".battleCard");if(!el)return;e.preventDefault();handleFieldCardDoubleTap(el.dataset.id,S.cpuField)});
+$("myField").addEventListener("touchend",e=>handleFieldTouchEnd(e,S.myField),{passive:false});
+$("cpuField").addEventListener("touchend",e=>handleFieldTouchEnd(e,S.cpuField),{passive:false});
 function advancePhase(){
  if(S.player!=="you"||S.winner||pendingTrigger||pendingBlock||pendingSpell||pendingEntryEffect||pendingEvolution||pendingFireSpell)return;
  if(S.phase==="main"){
