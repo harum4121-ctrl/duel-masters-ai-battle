@@ -142,8 +142,17 @@ function renderSelection(){
   $("spellDestroy").onclick=()=>{const targets=S.cpuField.filter(c=>c.power<=2000);if(!targets.length){message("破壊できる相手クリーチャーがいないよ。");return}p.innerHTML="<b>破壊するクリーチャーを選んでね。</b>"+targets.map(c=>"<button class=\"action\" data-destroy=\""+c.id+"\">"+c.name+"</button>").join("");p.querySelectorAll("[data-destroy]").forEach(b=>b.onclick=()=>resolveYuai(card,"destroy",b.dataset.destroy))};return
  }
  if(pendingTrigger){
-  p.innerHTML='<b>シールドからS・トリガー！</b><br>'+pendingTrigger.name+'をコストなしで使う？<br><button class="action good" id="useTrigger">S・トリガーを使う</button><button class="action" id="keepTrigger">手札に加える</button>';
-  $("useTrigger").onclick=()=>finishTrigger(true);$("keepTrigger").onclick=()=>finishTrigger(false);return
+  const card=pendingTrigger;
+  const civilization={fire:"火",water:"水",nature:"自然",light:"光",dark:"闇"}[card.color]||"不明";
+  const details=[card.kind,card.race||"","文明："+civilization,"コスト："+card.cost,card.power?"パワー："+card.power:"",...cardAbilities(card)].filter(Boolean);
+  $("zoneModalTitle").textContent="シールドからカードを公開！";
+  $("zoneModalContent").innerHTML='<div class="detailCard">'+cardMarkup(card,false)+'</div><div class="detailText"><p><b>'+(card.sTrigger?"S・トリガーを持つカードだよ！":"S・トリガーは持っていないカードだよ。") +'</b></p>'+details.map(x=>"<p>"+x+"</p>").join("")+'<div class="triggerChoices">' +(card.sTrigger?'<button class="action good" id="useTrigger">S・トリガーを使う（コストなし）</button>':"") +'<button class="action" id="keepTrigger">'+(card.sTrigger?"使わずに手札へ":"手札に加える") +'</button></div></div>';
+  $("closeZoneModal").hidden=true;
+  $("zoneModal").hidden=false;
+  if(card.sTrigger)$("useTrigger").onclick=()=>finishTrigger(true);
+  $("keepTrigger").onclick=()=>finishTrigger(false);
+  p.innerHTML="<b>シールドから公開されたカードを確認してね。</b>";
+  return
  }
  if(c){
   if(S.phase!=="main"){p.innerHTML="<b>"+c.name+"</b><br>バトルフェイズ中は手札から召喚・マナチャージできないよ。";return}
@@ -205,12 +214,15 @@ function applyTriggerEffect(owner,card){
 }
 function shieldBreak(owner,card){
  if(!card)return "シールドがブレイクされた。";
+ if(owner==="you"){
+  pendingTrigger=card;
+  return card.sTrigger?"シールドからS・トリガー！公開したカードを確認してね。":"シールドからカードを公開！確認して手札に加えてね。";
+ }
  if(card.sTrigger){
-  if(owner==="you"){pendingTrigger=card;return "シールドからS・トリガー！使うか手札に加えるか選んでね。"}
   if(card.kind==="クリーチャー"||card.kind==="ブロッカー"){enterBattleZone("cpu",card)}else applyTriggerEffect("cpu",card);return "CPUのS・トリガー「"+card.name+"」が発動！";
  }
- (owner==="you"?S.hand:S.cpuHand).push(card);
- return "ブレイクされたシールドは手札へ。";
+ S.cpuHand.push(card);
+ return "CPUのシールドがブレイクされ、カードを手札に加えた。";
 }
 function castBolshackFire(cardId,attackerId){
  const i=S.hand.findIndex(c=>c.id===cardId),a=S.myField.find(c=>c.id===attackerId);
@@ -233,6 +245,8 @@ function resolveBolshackFire(targetId){
 function finishTrigger(use){
  if(!pendingTrigger)return;
  const card=pendingTrigger;pendingTrigger=null;
+ $("zoneModal").hidden=true;$("closeZoneModal").hidden=false;
+ use=!!use&&!!card.sTrigger;
  if(use){if(card.attackChanceBolshack){pendingFireSpell={card,source:"trigger"};message("S・トリガー「"+card.name+"」！効果を解決するよ。");render();return}else if(card.kind==="クリーチャー"||card.kind==="ブロッカー"){if(S.myField.length<7){const waiting=enterBattleZone("you",card);if(waiting)return}else S.hand.push(card)}else if(card.kirimomiYamaArashi){kirimomiBoostPending=true;selected=null;message(card.name+"を使用！次に召喚するクリーチャーのコストを1少なくし、スピードアタッカーを与えるよ。");render();return}
  if(card.boryuAwakening){pendingAwakening={card,destroyed:0};selected=null;message(card.name+"を使用！破壊するクリーチャーを選んでね。");render();return}
  if(card.discardDraw2){pendingSpell=card;message("S・トリガー「"+card.name+"」を使用！効果を選んでね。");render();return}else applyTriggerEffect("you",card);message("S・トリガー「"+card.name+"」をコストなしで使用！"+(card.kind==="呪文"?card.name+"の効果を解決したよ。":"バトルゾーンに出したよ。"))}
@@ -492,7 +506,7 @@ bindCardLongPress($("myField"),()=>S.myField);
 bindCardLongPress($("cpuField"),()=>S.cpuField);
 
 $("closeZoneModal").onclick=()=>$("zoneModal").hidden=true;
-$("zoneModal").addEventListener("click",e=>{if(e.target===$("zoneModal"))$("zoneModal").hidden=true});
+$("zoneModal").addEventListener("click",e=>{if(e.target===$("zoneModal")&&!pendingTrigger)$("zoneModal").hidden=true});
 
 $("openMyMana").onclick=()=>openZone("あなたのマナゾーン",S.myMana);
 $("openCpuMana").onclick=()=>openZone("CPUのマナゾーン",S.cpuMana);
